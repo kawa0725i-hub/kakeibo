@@ -35,22 +35,24 @@
 
 ## 構成
 
-| 役割 | 使うもの |
-|---|---|
-| ルールの登録・一覧・削除 | API Gateway + Lambda |
-| ルールの保存 | DynamoDB |
-| 毎晩の定期実行 | EventBridge Scheduler + Lambda |
-| 画面 | スマホ向けWebアプリ。ホーム画面に追加して使う |
-| 画面の置き場所 | S3 + CloudFront |
-| ログイン | Amazon Cognito |
-| 通知 | プッシュ通知（Web Push） |
-| デプロイ | AWS SAM |
+今は家のつけっぱなしPCで動かす。後でAWSに移せるように作る。
 
+| 役割 | 今（家のPC） | 将来（AWS） |
+|---|---|---|
+| 画面とAPI | Spring Boot | Lambda |
+| 保存 | SQLite | DynamoDB |
+| 毎晩の定期実行 | Spring の定期実行 | EventBridge Scheduler + Lambda |
+| ログイン | Discord のアカウント | 同じ |
+| 外からのつなぎ方 | Tailscale Funnel | Lambda の関数URL |
+| 通知 | プッシュ通知（Web Push） | 同じ |
+| デプロイ | 自分のPCで組み立てて動かす | GitHub Actions + AWS CloudFormation |
+
+- 画面：スマホ向けWebアプリ。ホーム画面に追加して使う
+- 料金：お金は一切かけない。AWSに移すときも、ずっと使える無料枠の中だけで動かす
 - 言語：Java 21、Amazon Corretto
-- フレームワーク：Spring Boot。aws-serverless-java-container でLambda上で動かす
+- フレームワーク：Spring Boot
 - ビルド：Maven
-- 起動の遅さ対策：SnapStart
-- API用とチェック用でLambdaを分ける。先にAPIを作って、チェック用は後から足す
+- 設計：docs/kakeibo-design.md。AWSに移すときの設計は docs/kakeibo-design-aws.md
 
 ## 作る順番
 
@@ -128,7 +130,6 @@ git push
 
 ## 未決定
 
-- 今ある家計簿APIをこのシステムに統合するか、サブスクだけこっちで管理するか
 - 使う天気API
 - ゴミ出し・降雪の通知もプッシュ通知にするか
 - 学校のPCで管理者権限が使えるか。使えないと setup.ps1 が動かない
