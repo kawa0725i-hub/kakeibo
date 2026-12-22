@@ -5,8 +5,8 @@
 - このリポジトリで最初に作る機能。ゴミ出し・降雪の通知は、家計簿が完全に動くようになってから追加する
 - 全体の構成と開発環境は README.md のとおり
   - Java 21、Spring Boot、Maven、AWS SAM
-  - API Gateway + Lambda、DynamoDB、EventBridge Scheduler、LINE Messaging API
-- 使うのは自分1人
+  - API Gateway + Lambda、DynamoDB、EventBridge Scheduler、Web Push
+- 使うのは自分と友達で7人ぐらい。家計簿は1人ずつ別々で、お互いに見えない
 - 画面はスマホのブラウザで使うWebアプリにする。ホーム画面に追加して、アプリのように使う（PWA）
 - 通知はプッシュ通知（Web Push）で送る
   - iPhoneでは、iOS 16.4以降で、ホーム画面に追加したWebアプリからだけ受け取れる
