@@ -126,8 +126,8 @@ main {
 .month-nav small { margin-right: 6px; font-size: .875rem; font-weight: 500; opacity: .85; }
 
 .talk { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 12fr); align-items: center; gap: 14px; margin-top: 8px; }
-.bubble { position: relative; padding: 14px 16px; border-radius: 20px; background: #fff; color: #20302b; font-size: .9375rem; line-height: 1.5; word-break: auto-phrase; }
-.bubble b { display: block; margin-bottom: 4px; font-size: 1.1875rem; line-height: 1.35; }
+.bubble { position: relative; padding: 14px 12px; border-radius: 20px; background: #fff; color: #20302b; font-size: .9375rem; line-height: 1.5; word-break: auto-phrase; }
+.bubble b { display: block; margin-bottom: 4px; font-size: 1.125rem; line-height: 1.35; }
 .bubble::before { content: ''; position: absolute; left: -11px; top: 50%; border: 8px solid transparent; border-right: 12px solid #fff; border-left: 0; transform: translateY(-50%) rotate(-8deg); }
 
 /* 合計と予算 */

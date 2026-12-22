@@ -6,6 +6,7 @@ import { lastDay, monthOf, today } from './format.js';
 export const store = reactive({
   screen: 'home',
   today: today(),
+  hour: new Date().getHours(),
   month: monthOf(today()), // 表示中の月。次の3つは、いつもこの月のもの
   rows: [],
   budget: null,
@@ -35,7 +36,7 @@ export async function load(month = store.month) {
       api.budget(month),
     ]);
     if (month !== wanted) return;
-    Object.assign(store, { month, rows, budget, today: today(), status: 'ready' });
+    Object.assign(store, { month, rows, budget, today: today(), hour: new Date().getHours(), status: 'ready' });
   } catch (e) {
     if (month !== wanted) return;
     Object.assign(store, { status: 'error', message: e.message });

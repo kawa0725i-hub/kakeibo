@@ -25,7 +25,7 @@ export const Home = {
       return store.budget ? this.expense / store.budget : 0;
     },
     talk() {
-      return purseTalk({ month: store.month, today: store.today, spent: this.expense, budget: store.budget });
+      return purseTalk(store);
     },
     /** 1日が何曜日から始まるか。 */
     blanks() {
