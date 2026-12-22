@@ -2,6 +2,9 @@ package kakeibo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.jayway.jsonpath.JsonPath;
+import java.io.UnsupportedEncodingException;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -105,14 +108,36 @@ class TransactionApiTest extends ApiTest {
         return mvc.get().uri("/api/transactions?from={from}&to={to}", from, to).exchange();
     }
 
-    private String category(String userId, String name) {
-        return jdbc.sql("select id from categories where user_id = ? and name = ? limit 1")
-                .params(userId, name).query(String.class).single();
-    }
-
     private static String json(String date, int amount, String categoryId, String shop) {
         return """
                 {"date":"%s","type":"EXPENSE","amount":%d,"categoryId":"%s","shop":"%s"}
                 """.formatted(date, amount, categoryId, shop);
+    }
+
+    @Test
+    @DisplayName("カテゴリ、支払い方法、文字で絞れる。全角と半角、大文字と小文字は区別しない")
+    void search() {
+        addExpense("2026-12-01", 500, "食費", "ＡＢＣマート");
+        addExpense("2026-12-02", 600, "食費", "見本スーパー", "夕飯 abc");
+        addExpense("2026-12-03", 700, "日用品", "見本ドラッグ");
+
+        assertThat(search("q=Abc")).isEqualTo(List.of(600, 500));
+        assertThat(search("q=見本&categoryId=" + category("taro", "食費"))).isEqualTo(List.of(600));
+        assertThat(search("type=INCOME")).isEqualTo(List.of());
+        assertThat(search("paymentMethodId=" + payment("taro", "現金"))).isEqualTo(List.of());
+        assertThat(search("q=100%")).isEqualTo(List.of());
+    }
+
+    private Object search(String query) {
+        return jsonPath(get("/api/transactions?from=2026-12-01&to=2026-12-31&" + query), "$[*].amount");
+    }
+
+    private static Object jsonPath(MvcTestResult result, String path) {
+        assertThat(result).hasStatusOk();
+        try {
+            return JsonPath.read(result.getResponse().getContentAsString(), path);
+        } catch (UnsupportedEncodingException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

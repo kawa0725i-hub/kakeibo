@@ -32,3 +32,15 @@ export function parseAmount(text) {
   const plain = text.normalize('NFKC').replace(/[,\s円¥]/g, '');
   return /^\d+$/.test(plain) ? Number(plain) : null;
 }
+
+export function addDays(date, count) {
+  const [y, m, d] = date.split('-').map(Number);
+  const next = new Date(y, m - 1, d + count);
+  return `${next.getFullYear()}-${pad(next.getMonth() + 1)}-${pad(next.getDate())}`;
+}
+
+/** 12月22日 */
+export const monthDay = (date) => `${Number(date.slice(5, 7))}月${Number(date.slice(8))}日`;
+
+/** 2026年12月22日 */
+export const fullDate = (date) => `${Number(date.slice(0, 4))}年${monthDay(date)}`;

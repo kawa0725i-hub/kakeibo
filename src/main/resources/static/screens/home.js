@@ -1,3 +1,4 @@
+import { PURSE_NAME } from '../art.js';
 import { dayLabel, lastDay, monthOf, yen } from '../format.js';
 import { purseTalk } from '../purse-talk.js';
 import { go, store, sum } from '../store.js';
@@ -8,7 +9,7 @@ const shortYen = (n) => (n < 100000 ? n.toLocaleString('ja-JP') : `${Math.floor(
 const firstPick = (month) => (month === monthOf(store.today) ? store.today : `${month}-01`);
 
 export const Home = {
-  setup: () => ({ store, go, yen, dayLabel, shortYen }),
+  setup: () => ({ PURSE_NAME, store, go, yen, dayLabel, shortYen }),
   data: () => ({ picked: firstPick(store.month) }),
 
   computed: {
@@ -70,7 +71,7 @@ export const Home = {
       <month-nav/>
       <div class="talk">
         <purse :mood="talk.mood" :rate="talk.rate" coins/>
-        <p class="bubble" aria-live="polite"><b>{{ talk.title }}</b>{{ talk.text }}</p>
+        <p class="bubble" aria-live="polite"><small>{{ PURSE_NAME }}</small><b>{{ talk.title }}</b>{{ talk.text }}</p>
       </div>
     </div>
 

@@ -5,6 +5,7 @@ import { lastDay, monthOf, today } from './format.js';
 
 export const store = reactive({
   screen: 'home',
+  params: {}, // 画面に渡す値。#month?category=… の後ろの部分
   today: today(),
   hour: new Date().getHours(),
   month: monthOf(today()), // 表示中の月。次の3つは、いつもこの月のもの
@@ -20,6 +21,18 @@ export const store = reactive({
 
 let wanted = store.month;
 
+/** カテゴリと支払い方法を読み込む。使わなくなったものも、過去の明細に名前を出すために入っている。 */
+export async function loadChoices() {
+  const [categories, payments] = await Promise.all([api.categories.list(), api.payments.list()]);
+  Object.assign(store, { categories, payments });
+}
+
+/** 選べるもの。今選んでいるもの（currentId）は、使わなくなったものでも残す。 */
+export const selectable = (list, currentId) => list.filter((x) => !x.hidden || x.id === currentId);
+
+export const categoriesOf = (type, currentId) =>
+  selectable(store.categories, currentId).filter((c) => c.type === type);
+
 /**
  * 月の明細と予算を読み込む。そろってから切り替えるので、途中で前の月の数字が混ざらない。
  * 続けて呼ばれたときは、最後に頼まれた月だけを使う。
@@ -27,10 +40,7 @@ let wanted = store.month;
 export async function load(month = store.month) {
   wanted = month;
   try {
-    if (!store.categories.length) {
-      const [categories, payments] = await Promise.all([api.categories(), api.paymentMethods()]);
-      Object.assign(store, { categories, payments });
-    }
+    if (!store.categories.length) await loadChoices();
     const [rows, budget] = await Promise.all([
       api.transactions(`${month}-01`, lastDay(month)),
       api.budget(month),
@@ -50,10 +60,28 @@ export const sum = (rows, type) =>
   rows.filter((t) => t.type === type).reduce((total, t) => total + t.amount, 0);
 
 export const categoryName = (id) => store.categories.find((c) => c.id === id)?.name ?? '';
+export const categoryIcon = (id) => store.categories.find((c) => c.id === id)?.icon;
 export const paymentName = (id) => store.payments.find((p) => p.id === id)?.name ?? '';
 
-export function go(screen) {
-  location.hash = screen;
+/** アドレスの # の後ろに合わせて、画面を開く。 */
+export function openScreen() {
+  const [name, query] = location.hash.slice(1).split('?');
+  Object.assign(store, { screen: name || 'home', params: Object.fromEntries(new URLSearchParams(query)), form: null });
+}
+
+const depth = () => history.state?.depth ?? 0;
+
+export function go(screen, params) {
+  const hash = '#' + screen + (params ? '?' + new URLSearchParams(params) : '');
+  if (hash !== location.hash) history.pushState({ depth: depth() + 1 }, '', hash);
+  openScreen();
+  scrollTo(0, 0);
+}
+
+/** 前の画面に戻る。リンクから直接開いたときは前の画面がないので、fallback を開く。 */
+export function back(fallback) {
+  if (depth()) history.back();
+  else go(fallback);
 }
 
 let timer;

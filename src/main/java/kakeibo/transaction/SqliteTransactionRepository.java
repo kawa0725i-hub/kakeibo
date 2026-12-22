@@ -58,14 +58,14 @@ class SqliteTransactionRepository implements TransactionRepository {
     }
 
     @Override
-    public void add(String userId, Transaction t) {
+    public void add(String userId, Transaction t, Source source) {
         jdbc.sql("""
                 insert into transactions
                   (id, user_id, date, type, amount, category_id, payment_method_id, shop, memo,
-                   created_at, updated_at)
+                   source, created_at, updated_at)
                 values
                   (:id, :userId, :date, :type, :amount, :categoryId, :paymentMethodId, :shop, :memo,
-                   :now, :now)
+                   :source, :now, :now)
                 """)
                 .param("id", t.id())
                 .param("userId", userId)
@@ -76,6 +76,7 @@ class SqliteTransactionRepository implements TransactionRepository {
                 .param("paymentMethodId", t.paymentMethodId())
                 .param("shop", t.shop())
                 .param("memo", t.memo())
+                .param("source", source.name())
                 .param("now", clock.instant().toString())
                 .update();
     }

@@ -1,9 +1,10 @@
 import { api } from './api.js';
 import { parseAmount, today } from './format.js';
+import { categoriesOf, selectable, store } from './store.js';
 
 /** 明細の登録と編集。transaction を渡すと編集、null なら新しく登録する。 */
 export const EntryForm = {
-  props: ['transaction', 'categories', 'paymentMethods', 'defaultDate'],
+  props: ['transaction', 'defaultDate'],
   emits: ['saved', 'deleted', 'close'],
 
   data() {
@@ -25,7 +26,10 @@ export const EntryForm = {
 
   computed: {
     choices() {
-      return this.categories.filter((c) => c.type === this.type);
+      return categoriesOf(this.type, this.transaction?.categoryId);
+    },
+    payments() {
+      return selectable(store.payments, this.transaction?.paymentMethodId);
     },
   },
 
@@ -123,7 +127,7 @@ export const EntryForm = {
             <legend>カテゴリ</legend>
             <div class="cats">
               <label v-for="c in choices" :key="c.id" class="chip cat">
-                <input type="radio" name="category" :value="c.id" v-model="categoryId"><span><cat-pic :name="c.name"/>{{ c.name }}</span>
+                <input type="radio" name="category" :value="c.id" v-model="categoryId"><span><pic :name="c.icon"/>{{ c.name }}</span>
               </label>
             </div>
             <em v-if="errors.categoryId">{{ errors.categoryId }}</em>
@@ -135,7 +139,7 @@ export const EntryForm = {
               <label class="chip">
                 <input type="radio" name="payment" value="" v-model="paymentMethodId"><span>なし</span>
               </label>
-              <label v-for="p in paymentMethods" :key="p.id" class="chip">
+              <label v-for="p in payments" :key="p.id" class="chip">
                 <input type="radio" name="payment" :value="p.id" v-model="paymentMethodId"><span>{{ p.name }}</span>
               </label>
             </div>

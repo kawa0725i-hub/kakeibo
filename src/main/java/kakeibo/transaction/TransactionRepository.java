@@ -16,7 +16,7 @@ public interface TransactionRepository {
 
     Optional<Transaction> find(String userId, LocalDate date, String id);
 
-    void add(String userId, Transaction transaction);
+    void add(String userId, Transaction transaction, Source source);
 
     /** currentDate は変更する前の日付。変更できたら true。 */
     boolean update(String userId, LocalDate currentDate, Transaction transaction);

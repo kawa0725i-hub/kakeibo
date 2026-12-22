@@ -22,20 +22,46 @@ const pics = {
   gift: [['n', 'M16 9c-5 0-7-6-3-6 2 0 3 4 3 6zM16 9c5 0 7-6 3-6-2 0-3 4-3 6z'], ['w', 'M6 14h20v13H6z'], ['a', 'M4 9h24v5H4z'], ['n', 'M16 9v18']],
   tag: [['w', 'M5 5h12l11 11-11 11L5 16z'], ['a', 'M11 9a2 2 0 1 0 .1 0z']],
   coin: [['y', 'M16 4a12 12 0 1 0 .1 0z'], ['n', 'M11.5 9.5l4.5 6 4.5-6M16 15.5V23M12 16.5h8M12 20h8']],
-};
-const byCategory = {
-  食費: ['bowl', 1], 日用品: ['spray', 3], 交通費: ['train', 4], 住居費: ['house', 3], '水道・光熱費': ['bulb', 1], 通信費: ['phone', 4], '税金・社会保険': ['office', 6], 保険: ['umbrella', 4], 医療費: ['medicine', 3],
-  '教育・書籍': ['book', 6], '趣味・娯楽': ['game', 5], 交際費: ['mug', 4], '衣服・美容': ['shirt', 1], サブスク: ['play', 5], 給与: ['bag', 1], アルバイト: ['clock', 4], 仕送り: ['letter', 3], 臨時収入: ['gift', 1], その他: ['dots', 6],
+  card: [['w', 'M5 7h22a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 27 25H5a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 5 7z'], ['a', 'M3.5 11.5h25V16h-25z'], ['n', 'M8 20.5h5']],
+  box: [['w', 'M6 12h20v14H6z'], ['a', 'M4 6h24v6H4z'], ['n', 'M13 17h6']],
+  calendar: [['w', 'M5 8h22v19H5z'], ['a', 'M5 8h22v6H5z'], ['n', 'M11 4.5V10M21 4.5V10M11 20h2M19 20h2']],
+  heart: [['a', 'M16 27C7 21 4 16.5 4 11.5 4 5 12.5 3.5 16 10c3.5-6.5 12-5 12 1.5C28 16.5 25 21 16 27z'], ['n', 'M8.5 12a3.5 3.5 0 0 1 2-3']],
+  star: [['y', 'M16 4l3.7 7.8 8.3 1-6.1 5.8 1.6 8.4-7.5-4.1L8.5 27l1.6-8.4L4 12.8l8.3-1z']],
+  note: [['n', 'M13 24V8l13-3v16'], ['w', 'M13 8l13-3v5l-13 3z'], ['a', 'M9 21a4 3.2 0 1 0 .1 0zM22 18a4 3.2 0 1 0 .1 0z']],
+  ball: [['w', 'M16 5a11 11 0 1 0 .1 0z'], ['a', 'M16 11l5 3.6-1.9 5.8h-6.2L11 14.6z'], ['n', 'M16 11V5M21 14.6l5.4-2M19.1 20.4l3.4 4.4M12.9 20.4l-3.4 4.4M11 14.6l-5.4-2']],
+  plane: [['w', 'M28 4.5c-2-2-4.5-1-6.5 1L18 9.5 6 7 4 9l9.5 5.5L9 19l-4-.5L3.5 20l5 3.5 3.5 5 1.5-1.5-.5-4 4.5-4.5L23 28l2-2-2.5-12 4-3.5c2-2 3.5-4.5 1.5-6z']],
+  car: [['a', 'M4 17l3-1 3-8h12l3 8 3 1v7H4z'], ['w', 'M11.5 11h9l1.8 5H9.7zM9.5 21a3 3 0 1 0 .1 0zM22.5 21a3 3 0 1 0 .1 0z']],
+  cart: [['n', 'M3 6h4l3.5 15H25'], ['a', 'M8 10h20l-2.5 7.5H9.7z'], ['w', 'M12 23.5a2 2 0 1 0 .1 0zM23 23.5a2 2 0 1 0 .1 0z']],
+  coffee: [['n', 'M23 14h1.5a3.5 3.5 0 0 1 0 7H22.5M11 8c-2-2 1-3 0-5M17 8c-2-2 1-3 0-5'], ['w', 'M6 12h17v8a6 6 0 0 1-6 6h-5a6 6 0 0 1-6-6z'], ['a', 'M6 15.5h17V20H6z']],
+  cake: [['n', 'M16 12V7M16 3.5v.1'], ['w', 'M5 17h22v10H5z'], ['a', 'M5 17c0-4 3-5 5-5h12c2 0 5 1 5 5-2 3-4 3-5.5 0-2 3-3.5 3-5.5 0-2 3-3.5 3-5.5 0-1.5 3-3.5 3-5.5 0z']],
+  paw: [['a', 'M16 15c-4 0-8 5-7 9 1 3 4 2 7 2s6 1 7-2c1-4-3-9-7-9z'], ['w', 'M6.5 11.5a2.6 3 0 1 0 .1 0zM12.5 5a2.6 3 0 1 0 .1 0zM19.5 5a2.6 3 0 1 0 .1 0zM25.5 11.5a2.6 3 0 1 0 .1 0z']],
+  flower: [['n', 'M16 18v10M16 27.5c-1-4-4-5-7.5-5M16 27.5c1-4 4-5 7.5-5'], ['a', 'M16 2.5a4 4 0 1 0 .1 0zM20.7 7a4 4 0 1 0 .1 0zM16 11.5a4 4 0 1 0 .1 0zM11.3 7a4 4 0 1 0 .1 0z'], ['y', 'M16 7.8a3.2 3.2 0 1 0 .1 0z']],
+  scissors: [['n', 'M11.5 20.5L21 4.5M20.5 20.5L11 4.5'], ['a', 'M9 19.5a4 4 0 1 0 .1 0zM23 19.5a4 4 0 1 0 .1 0z'], ['w', 'M16 11.5a1.5 1.5 0 1 0 .1 0z']],
 };
 
-export const Pic = { props: { name: String, tone: [String, Number] }, computed: { shapes() { return pics[this.name] ?? pics.tag; } },
-  template: `<span class="pic" :class="'t' + (tone || 1)" aria-hidden="true"><svg viewBox="0 0 32 32"><path v-for="s in shapes" :class="s[0]" :d="s[1]"/></svg></span>` };
-/** カテゴリの絵。自分で足したカテゴリには、値札の絵を使う。 */
-export const CatPic = {
-  props: { name: String },
-  computed: { pic() { return byCategory[this.name] ?? ['tag', 5]; } },
-  template: `<pic :name="pic[0]" :tone="pic[1]"/>`,
-};
+/** カテゴリに選べる絵。[絵の名前, 背景の色, 読み上げる名前] の並び。絵の名前は保存されるので、変えない。 */
+export const categoryIcons = [
+  ['bowl', 1, 'お茶わん'], ['cart', 4, '買い物カート'], ['coffee', 6, 'コーヒー'], ['mug', 4, 'ジョッキ'],
+  ['cake', 5, 'ケーキ'], ['spray', 3, 'スプレー'], ['train', 4, '電車'], ['car', 1, '車'],
+  ['plane', 4, '飛行機'], ['house', 3, '家'], ['bulb', 1, '電球'], ['phone', 4, 'スマホ'],
+  ['office', 6, '役所'], ['umbrella', 4, 'かさ'], ['medicine', 3, '薬箱'], ['book', 6, '本'],
+  ['game', 5, 'ゲーム'], ['ball', 3, 'ボール'], ['note', 5, '音符'], ['play', 5, '動画'],
+  ['heart', 5, 'ハート'], ['star', 4, '星'], ['shirt', 1, '服'], ['scissors', 3, 'はさみ'],
+  ['paw', 1, '肉球'], ['flower', 3, '花'], ['bag', 1, 'お金の袋'], ['clock', 4, '時計'],
+  ['letter', 3, '手紙'], ['gift', 1, 'プレゼント'], ['coin', 4, 'コイン'], ['tag', 5, '値札'],
+  ['dots', 6, 'てんてん'],
+];
+const tones = Object.fromEntries(categoryIcons.map(([name, tone]) => [name, tone]));
+
+/** tone は背景の色。なければ、絵ごとに決めた色にする。 */
+export const Pic = { props: { name: String, tone: [String, Number] }, computed: {
+  shapes() { return pics[this.name] ?? pics.tag; },
+  tint() { return this.tone ?? tones[this.name] ?? 1; },
+},
+  template: `<span class="pic" :class="'t' + tint" aria-hidden="true"><svg viewBox="0 0 32 32"><path v-for="s in shapes" :class="s[0]" :d="s[1]"/></svg></span>` };
+
+/** がまぐちの名前。「あきら」と読む。 */
+export const PURSE_NAME = '晃';
 
 /** がまぐち。mood は fat / happy / worry / angry / gaunt、rate は予算を使った割合。余りが多いほど太る。 */
 export const Purse = { props: { mood: { default: 'happy' }, rate: { default: .6 }, coins: Boolean },
@@ -45,7 +71,7 @@ export const Purse = { props: { mood: { default: 'happy' }, rate: { default: .6 
     return `translate(${100 - 100 * wide} ${170 - 170 * tall}) scale(${wide} ${tall})`;
   } },
   template: `
-    <svg class="purse" :class="mood" viewBox="-14 -6 228 196" role="img" :aria-label="{ fat: 'まんまるの', happy: 'にこにこの', worry: '困った', angry: '怒った', gaunt: 'げっそりした' }[mood] + 'がまぐち'">
+    <svg class="purse" :class="mood" viewBox="-14 -6 228 196" role="img" :aria-label="{ fat: 'まんまるの', happy: 'にこにこの', worry: '困った', angry: '怒った', gaunt: 'げっそりした' }[mood] + 'がまぐち、あきら'">
       <ellipse class="ground" cx="100" cy="182" :rx="mood === 'gaunt' ? 44 : mood === 'fat' ? 82 : 66" ry="6"/>
       <g class="hop">
         <path class="limb" d="M78 164v14M122 164v14"/>
@@ -74,4 +100,4 @@ export const Purse = { props: { mood: { default: 'happy' }, rate: { default: .6 
 /** お金を使わなかった日の、にこにこコイン。 */
 export const Smile = { template: `<svg class="smile" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M8.5 9.5v1.5M15.5 9.5v1.5M8 14c2 3 6 3 8 0"/></svg>` };
 export const Empty = { props: { text: String, mood: { default: 'happy' } }, template: `<div class="empty"><purse :mood="mood"/><p>{{ text }}</p></div>` };
-export const art = { Pic, CatPic, Purse, Smile, Empty };
+export const art = { Pic, Purse, Smile, Empty };

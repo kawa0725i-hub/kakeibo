@@ -122,6 +122,7 @@ mvn spring-boot:run
 
 - 今はログインがないので、動かしているPCからしか開けない
 - 練習用のデータは practice-data フォルダに入る。コミットには入らない。フォルダを消すと最初からになる
+- 毎晩22時に、データのコピーを backup フォルダに作る。30日分残す。練習用は practice-data\backup、本番は `C:\Users\ユーザー名\kakeibo-backup`
 
 テストだけを動かすとき
 

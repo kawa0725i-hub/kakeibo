@@ -3,18 +3,35 @@ import { art } from './art.js';
 import { EntryForm } from './entry-form.js';
 import { lastDay, monthOf } from './format.js';
 import { parts } from './parts.js';
+import { Backup } from './screens/backup.js';
 import { Budget } from './screens/budget.js';
+import { Categories, Payments } from './screens/choices.js';
+import { FixedCosts } from './screens/fixed-costs.js';
+import { CategoryGraph, YearGraph } from './screens/graphs.js';
 import { Home } from './screens/home.js';
 import { Month } from './screens/month.js';
+import { Search } from './screens/search.js';
+import { Services } from './screens/services.js';
 import { Settings } from './screens/settings.js';
-import { go, load, store, toast } from './store.js';
+import { AddSubscriptions, Subscriptions } from './screens/subscriptions.js';
+import { go, load, openScreen, store, toast } from './store.js';
 
 // アドレスの # の後ろが画面の名前。スマホの「戻る」でも前の画面に戻れる。tab は下のメニューで光らせるもの
 const screens = {
   home: { view: Home, tab: 'home' },
   month: { view: Month, tab: 'home' },
+  graph: { view: YearGraph, tab: 'graph' },
+  'category-graph': { view: CategoryGraph, tab: 'graph' },
+  search: { view: Search, tab: 'search' },
   settings: { view: Settings, tab: 'settings' },
   budget: { view: Budget, tab: 'settings' },
+  'fixed-costs': { view: FixedCosts, tab: 'settings' },
+  subscriptions: { view: Subscriptions, tab: 'settings' },
+  'subscriptions-add': { view: AddSubscriptions, tab: 'settings' },
+  services: { view: Services, tab: 'settings' },
+  categories: { view: Categories, tab: 'settings' },
+  payments: { view: Payments, tab: 'settings' },
+  backup: { view: Backup, tab: 'settings' },
 };
 
 const App = {
@@ -23,7 +40,7 @@ const App = {
 
   computed: {
     screen() {
-      return screens[store.screen];
+      return Object.hasOwn(screens, store.screen) ? screens[store.screen] : screens.home;
     },
     /** ほかの月を見ているときに新しく登録するなら、その月の中で今日に近い日を入れておく。 */
     defaultDate() {
@@ -46,7 +63,8 @@ const App = {
     async saved(transaction) {
       store.form = null;
       toast('保存しました');
-      await load(monthOf(transaction.date));
+      // 検索から直したときは、見ていた月のままにする
+      await load(store.screen === 'search' ? store.month : monthOf(transaction.date));
     },
     async deleted() {
       store.form = null;
@@ -63,25 +81,19 @@ const App = {
 
     <nav class="tabs" aria-label="メニュー">
       <button :aria-current="screen.tab === 'home' ? 'page' : null" @click="go('home')"><span><icon name="home"/></span>ホーム</button>
+      <button :aria-current="screen.tab === 'graph' ? 'page' : null" @click="go('graph')"><span><icon name="graph"/></span>グラフ</button>
       <button class="plus" :disabled="!store.categories.length" @click="store.form = { transaction: null }"><span><icon name="add"/></span>登録</button>
+      <button :aria-current="screen.tab === 'search' ? 'page' : null" @click="go('search')"><span><icon name="search"/></span>検索</button>
       <button :aria-current="screen.tab === 'settings' ? 'page' : null" @click="go('settings')"><span><icon name="settings"/></span>設定</button>
     </nav>
 
-    <entry-form v-if="store.form" :transaction="store.form.transaction" :categories="store.categories"
-      :payment-methods="store.payments" :default-date="defaultDate"
+    <entry-form v-if="store.form" :transaction="store.form.transaction" :default-date="defaultDate"
       @saved="saved" @deleted="deleted" @close="store.form = null"></entry-form>
 
     <div ref="toast" class="toast" role="status" popover="manual"><span v-if="store.toast">{{ store.toast }}</span></div>`,
 };
 
-function openScreen() {
-  const name = location.hash.slice(1);
-  store.screen = Object.hasOwn(screens, name) ? name : 'home';
-  store.form = null;
-  scrollTo(0, 0);
-}
-
-addEventListener('hashchange', openScreen);
+addEventListener('popstate', openScreen);
 // しばらく置いてから開き直したとき、日付や明細を新しくする
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') load();

@@ -3,6 +3,7 @@ package kakeibo.transaction;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.List;
+import kakeibo.common.MoneyType;
 import kakeibo.user.CurrentUser;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -29,8 +30,15 @@ class TransactionController {
     }
 
     @GetMapping
-    List<Transaction> list(@RequestParam LocalDate from, @RequestParam LocalDate to) {
-        return service.list(currentUser.id(), from, to);
+    List<Transaction> list(
+            @RequestParam LocalDate from,
+            @RequestParam LocalDate to,
+            @RequestParam(required = false) MoneyType type,
+            @RequestParam(required = false) String categoryId,
+            @RequestParam(required = false) String paymentMethodId,
+            @RequestParam(required = false) String q) {
+        return service.list(
+                currentUser.id(), from, to, new TransactionFilter(type, categoryId, paymentMethodId, q));
     }
 
     @GetMapping("/{date}/{id}")

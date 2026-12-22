@@ -8,7 +8,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request(method, path, body) {
+async function send(method, path, body) {
   let response;
   try {
     response = await fetch('/api' + path, {
@@ -19,19 +19,39 @@ async function request(method, path, body) {
   } catch {
     throw new ApiError('サーバーにつながりません。少し待ってから、もう一度試してください');
   }
-  if (response.status === 204) return null;
-  const data = await response.json().catch(() => null);
   if (!response.ok) {
+    const data = await response.json().catch(() => null);
     throw new ApiError(data?.message ?? 'うまくいきませんでした。もう一度試してください', data?.fields);
   }
-  return data;
+  return response;
 }
+
+async function request(method, path, body) {
+  const text = await (await send(method, path, body)).text();
+  return text ? JSON.parse(text) : null;
+}
+
+/** ファイルとして受け取る。 */
+const download = async (path) => (await send('GET', path)).blob();
+
+/** 一覧、追加、変更、削除がそろっているもの。 */
+const collection = (path) => ({
+  list: () => request('GET', path),
+  add: (input) => request('POST', path, input),
+  update: (id, input) => request('PUT', `${path}/${encodeURIComponent(id)}`, input),
+  remove: (id) => request('DELETE', `${path}/${encodeURIComponent(id)}`),
+  reorder: (ids) => request('PUT', `${path}/order`, ids),
+});
 
 const path = (t) => `/transactions/${t.date}/${encodeURIComponent(t.id)}`;
 
 export const api = {
-  categories: () => request('GET', '/categories'),
-  paymentMethods: () => request('GET', '/payment-methods'),
+  categories: collection('/categories'),
+  payments: collection('/payment-methods'),
+  fixedCosts: collection('/fixed-costs'),
+  /** 追加だけは { items: [...] } で、まとめて送る。 */
+  subscriptions: collection('/subscriptions'),
+  services: collection('/services'),
   transactions: (from, to) => request('GET', `/transactions?from=${from}&to=${to}`),
   add: (input) => request('POST', '/transactions', input),
   /** まだ決めていなければ null。 */
@@ -41,4 +61,15 @@ export const api = {
   /** before は変更する前の明細。日付を変えるときも、元の日付で探す。 */
   update: (before, input) => request('PUT', path(before), input),
   remove: (transaction) => request('DELETE', path(transaction)),
+  /** 条件は categoryId、paymentMethodId、q。空のものは送らない。 */
+  search: (from, to, conditions) => {
+    const used = Object.entries(conditions).filter(([, value]) => value);
+    return request('GET', `/transactions?${new URLSearchParams([['from', from], ['to', to], ...used])}`);
+  },
+  yearSummary: (year) => request('GET', `/summaries/years/${year}`),
+  monthSummary: (month) => request('GET', `/summaries/months/${month}`),
+  csv: (from, to) => download(`/export/transactions.csv?from=${from}&to=${to}`),
+  backup: () => download('/backup'),
+  lastBackup: async () => (await request('GET', '/backup/last')).savedOn,
+  restore: (backup) => request('POST', '/backup/restore', backup),
 };
