@@ -52,6 +52,7 @@
 - 言語：Java 21、Amazon Corretto
 - フレームワーク：Spring Boot
 - ビルド：Maven
+- 引継ぎ：docs/kakeibo-handoff.md。続きを始めるときは、最初に読む
 - 設計：docs/kakeibo-design.md。AWSに移すときの設計は docs/kakeibo-design-aws.md
 
 ## 作る順番
