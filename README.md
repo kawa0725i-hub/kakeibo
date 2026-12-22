@@ -111,6 +111,23 @@ git config --global init.defaultBranch main
 aws login
 ```
 
+### アプリを動かす
+
+```
+mvn spring-boot:run
+```
+
+ブラウザで http://localhost:8080 を開く。止めるときは `Ctrl` と `C` を押す。
+
+- 今はログインがないので、動かしているPCからしか開けない
+- 練習用のデータは practice-data フォルダに入る。コミットには入らない。フォルダを消すと最初からになる
+
+テストだけを動かすとき
+
+```
+mvn test
+```
+
 ### 普段の作業
 
 始める前

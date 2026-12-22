@@ -1,2 +1,4 @@
 .env
 .aws-sam/
+target/
+practice-data/
