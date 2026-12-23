@@ -1,80 +1,67 @@
-// 使う人。初めての人は許可待ちになり、管理者が許可すると使えるようになる
+// 使う人の管理。管理者が人を足して、出てきた招待コードを本人に送る
 import { notFound } from './errors.js';
 import { firstDataStatements } from './first-data.js';
-import { findSessionUser } from './login.js';
+import { hash, newCode } from './secrets.js';
 import { TABLES } from './tables.js';
-import { oneOf, validate } from './validate.js';
+import { text, validate } from './validate.js';
 
-const MAX_PENDING = 20; // 知らない人のログインで、データベースがいっぱいにならないようにする
-const PRACTICE = { id: 'practice', discordId: 'practice', name: '練習用', status: 'ACTIVE' };
+const INVITE_DAYS = 3;
 
-const isAdmin = (env, discordId) => Boolean(env.ADMIN_DISCORD_ID) && env.ADMIN_DISCORD_ID === discordId;
+export const createUser = (db, { id, name, admin }) => [
+  db.prepare("insert into users (id, name, status, admin, created_at) values (?, ?, 'ACTIVE', ?, ?)")
+    .bind(id, name, admin ? 1 : 0, new Date().toISOString()),
+  ...firstDataStatements(db, id),
+];
 
-/** 今使っている人。ログインしていなければ null。 */
-export async function findCurrentUser(context) {
-  const { db, env, url } = context;
-  // 練習用はログインなしで使えてしまうので、自分のPCの中で、練習用の設定で動かしたときだけ
-  if (env.PRACTICE === 'yes' && url.hostname === 'localhost') {
-    const known = await db.prepare('select 1 from users where id = ?').bind(PRACTICE.id).first();
-    if (!known) await db.batch(createUser(db, PRACTICE));
-    return { ...PRACTICE, admin: true };
-  }
-  const user = await findSessionUser(context);
-  return user && { ...user, admin: isAdmin(env, user.discordId) };
-}
-
-function createUser(db, { id, discordId, name, status }) {
-  return [
-    db.prepare('insert into users (id, discord_id, name, status, created_at) values (?, ?, ?, ?, ?)')
-      .bind(id, discordId, name, status, new Date().toISOString()),
-    ...(status === 'ACTIVE' ? firstDataStatements(db, id) : []),
-  ];
-}
-
-/** ログインした人のIDを返す。初めてなら登録する。許可待ちの人が多すぎるときは null。 */
-export async function rememberUser(db, env, { discordId, name }) {
-  const admin = isAdmin(env, discordId);
-  const known = await db.prepare('select id, status from users where discord_id = ?').bind(discordId).first();
-  if (known) {
-    // 管理者を決める前にログインしていたら許可待ちのままなので、ここで使えるようにする
-    if (admin && known.status !== 'ACTIVE') await activate(db, known);
-    await db.prepare('update users set name = ? where id = ?').bind(name, known.id).run();
-    return known.id;
-  }
-  const pending = await db.prepare("select count(*) as count from users where status = 'PENDING'").first('count');
-  if (!admin && pending >= MAX_PENDING) return null;
-  const id = crypto.randomUUID();
-  await db.batch(createUser(db, { id, discordId, name, status: admin ? 'ACTIVE' : 'PENDING' }));
-  return id;
-}
-
-/** 使えるようにする。初めて許可するときは、最初のカテゴリなども用意する。 */
-const activate = (db, { id, status }) => db.batch([
-  db.prepare("update users set status = 'ACTIVE' where id = ?").bind(id),
-  ...(status === 'PENDING' ? firstDataStatements(db, id) : []),
-]);
-
-/** 許可待ちの人を先に出す。 */
-async function list({ db, env }) {
+/** loggedIn は、ログインしている機械が1台でもあるか。 */
+async function list({ db }) {
   const { results } = await db.prepare(`
-    select id, discord_id as discordId, name, status, created_at as createdAt from users
-    order by status = 'PENDING' desc, created_at, id`).all();
-  return results.map(({ discordId, ...user }) => ({ ...user, admin: isAdmin(env, discordId) }));
+    select id, name, status, admin, exists (select 1 from sessions where user_id = users.id) as loggedIn
+    from users order by admin desc, created_at, id`).all();
+  return results.map((user) => ({ ...user, admin: Boolean(user.admin), loggedIn: Boolean(user.loggedIn) }));
 }
 
-/** 許可、停止、再開。 */
-async function changeStatus(context) {
-  const { db, params } = context;
-  const { status } = validate({ status: oneOf(['ACTIVE', 'STOPPED'], '状態を選んでください') }, await context.body());
-  const user = await findOther(context);
-  if (status === 'ACTIVE') await activate(db, user);
-  else await db.prepare('update users set status = ? where id = ?').bind(status, params.id).run();
+async function add(context) {
+  const { db } = context;
+  const { name } = validate({ name: text(20, { required: '名前を入れてください' }) }, await context.body());
+  const id = crypto.randomUUID();
+  const { code, statement } = await issueCode(db, id);
+  await db.batch([...createUser(db, { id, name }), statement]);
+  return { name, code, days: INVITE_DAYS };
+}
+
+/** コードを出し直す。止めていた人は、また使えるようになる。 */
+async function renewCode({ db, params, userId }) {
+  const { name } = await findOther(db, params.id, userId);
+  const { code, statement } = await issueCode(db, params.id);
+  await db.batch([db.prepare("update users set status = 'ACTIVE' where id = ?").bind(params.id), statement]);
+  return { name, code, days: INVITE_DAYS };
+}
+
+/** もとのコードを見られるのは、出したときだけ。 */
+async function issueCode(db, userId) {
+  const code = newCode();
+  const expires = new Date(Date.now() + INVITE_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const statement = db.prepare(`
+    insert into invites (user_id, code_hash, expires_at) values (?, ?, ?)
+    on conflict (user_id) do update set code_hash = excluded.code_hash, expires_at = excluded.expires_at`)
+    .bind(userId, await hash(code.replaceAll('-', '')), expires);
+  return { code, statement };
+}
+
+/** 使えないようにする。ログイン中の機械からも、すぐ追い出す。記録は残る。 */
+async function stop({ db, params, userId }) {
+  await findOther(db, params.id, userId);
+  await db.batch([
+    db.prepare("update users set status = 'STOPPED' where id = ?").bind(params.id),
+    db.prepare('delete from sessions where user_id = ?').bind(params.id),
+    db.prepare('delete from invites where user_id = ?').bind(params.id),
+  ]);
 }
 
 /** データごと全部消す。元に戻せない。 */
-async function remove(context) {
-  const { db, params } = context;
-  await findOther(context);
+async function remove({ db, params, userId }) {
+  await findOther(db, params.id, userId);
   await db.batch([
     ...['settings', ...Object.keys(TABLES).reverse()].map((table) =>
       db.prepare(`delete from ${table} where user_id = ?`).bind(params.id)),
@@ -82,15 +69,17 @@ async function remove(context) {
   ]);
 }
 
-/** 自分を止めたり消したりすると、誰も許可できなくなる。 */
-async function findOther({ db, params, userId }) {
-  const user = await db.prepare('select id, status from users where id = ?').bind(params.id).first();
-  if (!user || params.id === userId) throw notFound('この人は見つかりません');
+/** 自分を止めたり消したりはできない。 */
+async function findOther(db, id, myId) {
+  const user = await db.prepare('select name from users where id = ?').bind(id).first();
+  if (!user || id === myId) throw notFound('この人は見つかりません');
   return user;
 }
 
 export const adminRoutes = [
   ['GET', '/api/admin/users', list],
-  ['PUT', '/api/admin/users/:id', changeStatus],
+  ['POST', '/api/admin/users', add],
+  ['POST', '/api/admin/users/:id/code', renewCode],
+  ['POST', '/api/admin/users/:id/stop', stop],
   ['DELETE', '/api/admin/users/:id', remove],
 ];

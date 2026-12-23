@@ -12,5 +12,6 @@ export async function runNightly(db) {
       console.error('固定費とサブスクを記録できませんでした', id, e);
     }
   }
-  await db.prepare('delete from sessions where expires_at <= ?').bind(new Date().toISOString()).run();
+  const now = new Date().toISOString();
+  await db.batch(['sessions', 'invites'].map((table) => db.prepare(`delete from ${table} where expires_at <= ?`).bind(now)));
 }

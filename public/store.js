@@ -15,7 +15,7 @@ export const store = reactive({
   categories: [],
   payments: [],
   commute: null, // 会社までの交通費。使わない人は null
-  status: 'loading', // loading / ready / error / login（ログインの前）/ waiting（許可待ちか停止中）
+  status: 'loading', // loading / ready / error / login（ログインの前）
   message: '',
   form: null, // 登録・編集を開いているとき { transaction }
   toast: '',
@@ -42,11 +42,7 @@ export const categoriesOf = (type, currentId) =>
 export async function load(month = store.month) {
   wanted = month;
   try {
-    if (store.me?.status !== 'ACTIVE') store.me = await api.me();
-    if (store.me.status !== 'ACTIVE') {
-      store.status = 'waiting';
-      return;
-    }
+    if (!store.me) store.me = await api.me();
     if (!store.categories.length) await loadChoices();
     const [rows, budget] = await Promise.all([
       api.transactions(`${month}-01`, lastDay(month)),
@@ -57,10 +53,6 @@ export async function load(month = store.month) {
   } catch (e) {
     if (e.status === 401) {
       Object.assign(store, { me: null, status: 'login', form: null });
-    } else if (e.status === 403 && store.me) {
-      // 使っている間に止められた
-      store.me = null;
-      await load(month);
     } else if (month === wanted) {
       Object.assign(store, { status: 'error', message: e.message });
     }

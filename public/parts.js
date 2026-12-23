@@ -151,9 +151,9 @@ const ChoiceFields = {
     </field>`,
 };
 
-/** 上に重ねて出す入力の画面。form は useForm() の戻り値。small なら、下から少しだけ出す。 */
+/** 上に重ねて出す入力の画面。form は useForm() の戻り値。action は決めるボタンの名前。small なら、下から少しだけ出す。 */
 const Sheet = {
-  props: { title: String, form: Object, small: Boolean },
+  props: { title: String, form: Object, action: { default: '保存する' }, small: Boolean },
   emits: ['close', 'save'],
   mounted() {
     this.$refs.dialog.showModal();
@@ -167,7 +167,7 @@ const Sheet = {
         <div class="sheet-body"><slot/></div>
         <footer class="sheet-foot">
           <p v-if="form.message" class="form-message" role="alert">{{ form.message }}</p>
-          <button class="primary" :disabled="form.busy">{{ form.busy ? '保存しています…' : '保存する' }}</button>
+          <button class="primary" :disabled="form.busy">{{ form.busy ? '保存しています…' : action }}</button>
         </footer>
       </form>
     </dialog>`,

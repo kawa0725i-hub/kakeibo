@@ -10,7 +10,7 @@ import { Commute } from './screens/commute.js';
 import { FixedCosts } from './screens/fixed-costs.js';
 import { CategoryGraph, YearGraph } from './screens/graphs.js';
 import { Home } from './screens/home.js';
-import { Login, Waiting } from './screens/login.js';
+import { Login } from './screens/login.js';
 import { Month } from './screens/month.js';
 import { Search } from './screens/search.js';
 import { Services } from './screens/services.js';
@@ -40,7 +40,7 @@ const screens = {
 };
 
 const App = {
-  components: { EntryForm, Login, Waiting },
+  components: { EntryForm, Login },
   setup: () => ({ store, go, load }),
 
   computed: {
@@ -80,7 +80,6 @@ const App = {
 
   template: `
     <login v-if="store.status === 'login'"></login>
-    <waiting v-else-if="store.status === 'waiting'"></waiting>
     <template v-else>
     <p v-if="store.status === 'error'" class="error" role="alert">{{ store.message }}
       <button class="secondary small" @click="load()">もう一度読み込む</button></p>

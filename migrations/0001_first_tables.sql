@@ -1,14 +1,21 @@
--- 使う人。初めてログインした人は PENDING（許可待ち）で、管理者が許可すると ACTIVE になる。
--- 管理者が誰かは、ここではなく Cloudflare の設定 ADMIN_DISCORD_ID で決める
+-- 使う人。admin は管理者で、1人だけ
 create table users (
   id         text    primary key,
-  discord_id text    not null unique,
   name       text    not null,
-  status     text    not null check (status in ('PENDING', 'ACTIVE', 'STOPPED')),
+  status     text    not null check (status in ('ACTIVE', 'STOPPED')),
+  admin      integer not null default 0,
   created_at text    not null
 );
+create unique index only_one_admin on users (admin) where admin = 1;
 
--- ログイン中の印。もとの文字は本人のブラウザだけが持ち、ここには計算した値を入れる
+-- 招待コード。1人1つで、出し直すと前のものは使えなくなる。もとの文字は残さず、計算した値だけを入れる
+create table invites (
+  user_id    text primary key references users (id) on delete cascade,
+  code_hash  text not null unique,
+  expires_at text not null
+);
+
+-- ログイン中の印。これも、計算した値だけを入れる
 create table sessions (
   token_hash text primary key,
   user_id    text not null references users (id) on delete cascade,

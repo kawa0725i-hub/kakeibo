@@ -43,7 +43,7 @@ Cloudflare の無料の範囲で動かす。家のPCはつけておかなくて�
 | API、ログイン、毎晩の処理 | Cloudflare Workers（JavaScript）。`server` フォルダ |
 | 保存 | Cloudflare D1（SQLite と同じ書き方のデータベース）。`migrations` フォルダ |
 | 毎晩22時に動かす時計 | Workers の Cron |
-| ログイン | Discord のアカウント |
+| ログイン | 管理者が出す招待コード |
 | 通知 | プッシュ通知（Web Push）。これから作る |
 | 本番に送る | GitHub の main に送ると、Cloudflare が自動で入れ替える |
 
@@ -62,7 +62,7 @@ Cloudflare の無料の範囲で動かす。家のPCはつけておかなくて�
 
 ## 秘密情報
 
-- Discord の Client Secret や Web Push の秘密鍵は、Cloudflare の画面だけに入れる。コミットもチャットもしない
+- 管理者のコードや Web Push の秘密鍵は、Cloudflare の画面だけに入れる。コミットもチャットもしない
 - .env と .dev.vars は .gitignore で除外している
 
 ## 開発環境

@@ -2,33 +2,70 @@ import { api } from '../api.js';
 import { useForm, useLoad } from '../composables.js';
 import { toast } from '../store.js';
 
-const STATUS = { PENDING: '許可待ち', ACTIVE: '使用中', STOPPED: '停止中' };
-
 /** 使う人の管理。管理者だけが開ける。 */
 export const Users = {
-  setup: () => ({ api, STATUS, form: useForm(), users: useLoad(() => null, api.users.list) }),
+  setup: () => ({ api, form: useForm(), users: useLoad(() => null, api.users.list) }),
+  data: () => ({ adding: false, name: '', invite: null }),
+  computed: {
+    /** 友達に送る文。 */
+    message() {
+      return `家計簿アプリの招待です。\n${location.origin}\nコード：${this.invite.code}\n（${this.invite.days}日間使えます）`;
+    },
+  },
   methods: {
-    changeStatus(user, status, message) {
-      this.change(() => api.users.changeStatus(user.id, status), message);
+    status: (user) => (user.admin ? '管理者' : user.status === 'STOPPED' ? '停止中' : user.loggedIn ? '使用中' : 'まだログインしていません'),
+    open() {
+      this.form.reset();
+      Object.assign(this, { adding: true, name: '' });
+    },
+    /** 人を足すか、コードを出し直す。出てきたコードを見せる。 */
+    async showCode(work) {
+      if (!(await this.form.run(async () => (this.invite = await work())))) return;
+      this.adding = false;
+      this.users.reload();
+      scrollTo(0, 0);
     },
     async change(work, message) {
       if (!(await this.form.run(work))) return;
+      this.invite = null;
       toast(message);
       this.users.reload();
+    },
+    async send() {
+      try {
+        if (navigator.share) {
+          await navigator.share({ text: this.message });
+        } else {
+          await navigator.clipboard.writeText(this.message);
+          toast('コピーしました');
+        }
+      } catch (e) {
+        if (e.name !== 'AbortError') toast('送れませんでした。コードを書き写してください');
+      }
     },
   },
   template: `
     <page-head title="使う人の管理" back="settings"/>
     <load-error :loader="users"/>
-    <p v-if="form.message" class="form-message" role="alert">{{ form.message }}</p>
+    <p v-if="form.message && !adding" class="form-message" role="alert">{{ form.message }}</p>
+    <section v-if="invite" class="card pad form" aria-label="招待コード">
+      <p class="center">{{ invite.name }}さんの招待コード</p>
+      <p class="code">{{ invite.code }}</p>
+      <button class="primary" @click="send">友達に送る</button>
+      <p class="muted center">{{ invite.days }}日間使えます。この画面を閉じると、もう見られません。ほかの人には見せないでください。</p>
+    </section>
+    <button :class="invite ? 'secondary' : 'primary'" @click="open">友達を追加する</button>
     <section v-for="u in users.data" :key="u.id" class="card pad user" :aria-label="u.name">
-      <p class="line"><b>{{ u.name }}</b><span class="muted">{{ u.admin ? '管理者' : STATUS[u.status] }}</span></p>
+      <p class="line"><b>{{ u.admin ? 'あなた' : u.name }}</b><span class="muted">{{ status(u) }}</span></p>
       <template v-if="!u.admin">
-        <button v-if="u.status === 'PENDING'" class="primary" :disabled="form.busy" @click="changeStatus(u, 'ACTIVE', '許可しました')">許可する</button>
-        <button v-if="u.status === 'ACTIVE'" class="secondary" :disabled="form.busy" @click="changeStatus(u, 'STOPPED', '止めました')">使えないようにする</button>
-        <button v-if="u.status === 'STOPPED'" class="secondary" :disabled="form.busy" @click="changeStatus(u, 'ACTIVE', 'また使えるようにしました')">また使えるようにする</button>
-        <confirm-button label="データごと削除" :question="u.name + 'さんの記録を全部消します。元に戻せません。'" yes="全部消す" :busy="form.busy" @yes="change(() => api.users.remove(u.id), '削除しました')"/>
+        <button class="secondary" :disabled="form.busy" @click="showCode(() => api.users.newCode(u.id))">{{ u.status === 'STOPPED' ? 'また使えるようにする' : '新しいコードを出す' }}</button>
+        <confirm-button v-if="u.status === 'ACTIVE'" label="使えないようにする" :question="u.name + 'さんを使えないようにしますか？記録は残ります。'" yes="止める" :busy="form.busy" @yes="change(() => api.users.stop(u.id), '止めました')"/>
+        <confirm-button v-else label="データごと削除" :question="u.name + 'さんの記録を全部消します。元に戻せません。'" yes="全部消す" :busy="form.busy" @yes="change(() => api.users.remove(u.id), '削除しました')"/>
       </template>
     </section>
-    <p v-if="users.data?.length === 1" class="muted center">友達がログインすると、ここに出ます。許可すると使えるようになります。</p>`,
+    <p class="muted center">スマホを変えたり、ログアウトしたりした友達には、新しいコードを送ってください。</p>
+
+    <sheet v-if="adding" title="友達を追加する" :form="form" action="コードを出す" small @close="adding = false" @save="showCode(() => api.users.add(name))">
+      <field label="友達の名前" :error="form.errors.name"><input v-model="name" maxlength="20" autocomplete="off"></field>
+    </sheet>`,
 };

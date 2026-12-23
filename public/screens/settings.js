@@ -11,7 +11,6 @@ export const Settings = {
     form: useForm(),
     loader: useLoad(() => null, () => Promise.all([
       api.budget(monthOf(store.today)), api.fixedCosts.list(), api.subscriptions.list(),
-      store.me.admin ? api.users.list() : [],
     ])),
   }),
   methods: {
@@ -24,8 +23,7 @@ export const Settings = {
   },
   computed: {
     groups() {
-      const [budget, fixedCosts, subscriptions, users = []] = this.loader.data ?? [];
-      const pending = users.filter((u) => u.status === 'PENDING').length;
+      const [budget, fixedCosts, subscriptions] = this.loader.data ?? [];
       return [
         { name: 'お金', links: [
           { screen: 'budget', name: '予算', note: budget && yen(budget), pic: 'coin', tone: 4 },
@@ -39,7 +37,7 @@ export const Settings = {
         ] },
         { name: 'アプリ', links: [
           { screen: 'backup', name: '書き出しとバックアップ', pic: 'box', tone: 3 },
-          ...(store.me.admin ? [{ screen: 'users', name: '使う人の管理', note: pending ? `許可待ち${pending}人` : '', pic: 'heart', tone: 5 }] : []),
+          ...(store.me.admin ? [{ screen: 'users', name: '使う人の管理', pic: 'heart', tone: 5 }] : []),
         ] },
       ];
     },
@@ -54,8 +52,8 @@ export const Settings = {
       </ul>
     </section>
     <section class="center">
-      <p class="muted">{{ store.me.name }}さんでログイン中</p>
-      <button class="text-button" :disabled="form.busy" @click="logout">ログアウト</button>
+      <p class="muted">{{ store.me.admin ? '管理者として' : store.me.name + 'さんで' }}ログイン中</p>
+      <confirm-button label="ログアウト" question="ログアウトしますか？もう一度使うには、新しいコードがいります。" yes="ログアウトする" :busy="form.busy" @yes="logout"/>
       <p v-if="form.message" class="form-message" role="alert">{{ form.message }}</p>
     </section>`,
 };

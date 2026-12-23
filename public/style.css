@@ -262,7 +262,9 @@ main {
 .gate h1 { font-size: 2rem; }
 .gate .purse { width: 210px; }
 .gate .card { width: 100%; }
-a.primary { text-decoration: none; }
+.gate .form { width: 100%; }
+.code { font-size: 1.5rem; font-weight: 800; text-align: center; letter-spacing: .06em; }
+.gate .code { text-transform: uppercase; }
 .user { display: grid; gap: 12px; }
 
 /* 入力 */

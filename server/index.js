@@ -5,23 +5,22 @@ import { choicesRoutes } from './choices.js';
 import { commuteRoutes } from './commute.js';
 import { csvRoutes } from './csv.js';
 import { HttpError, notFound, unreadable } from './errors.js';
-import { finishLogin, logout, startLogin } from './login.js';
+import { findCurrentUser, login, logout, renewSession } from './login.js';
 import { runNightly } from './nightly.js';
 import { recurringRoutes } from './recurring.js';
 import { findRoute } from './router.js';
 import { serviceRoutes } from './services.js';
 import { summaryRoutes } from './summaries.js';
 import { transactionRoutes } from './transactions.js';
-import { adminRoutes, findCurrentUser } from './users.js';
+import { adminRoutes } from './users.js';
 
 /** ログインしていなくても使える。 */
 const openRoutes = [
-  ['GET', '/login/discord', startLogin],
-  ['GET', '/login/discord/callback', finishLogin],
+  ['POST', '/api/login', login],
   ['POST', '/api/logout', logout],
 ];
 
-/** 許可された人だけが使える。 */
+/** ログインしている人だけが使える。 */
 const memberRoutes = [
   ...transactionRoutes, ...budgetRoutes, ...choicesRoutes, ...summaryRoutes, ...recurringRoutes,
   ...serviceRoutes, ...commuteRoutes, ...csvRoutes, ...backupRoutes,
@@ -59,8 +58,7 @@ async function answer(request, env) {
 
   const user = await findCurrentUser(context);
   if (!user) throw new HttpError(401, 'ログインしてください');
-  if (url.pathname === '/api/me') return { name: user.name, status: user.status, admin: user.admin };
-  if (user.status !== 'ACTIVE') throw new HttpError(403, 'まだ使えません');
+  if (url.pathname === '/api/me') return renewSession(context, user);
   // 誰のデータかは、必ずログインから決める。画面から送られた値は使わない
   context.userId = user.id;
   if (!url.pathname.startsWith('/api/admin/')) return run(memberRoutes);

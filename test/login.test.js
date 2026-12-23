@@ -1,111 +1,132 @@
 import { deepEqual, equal, match, notEqual, ok } from 'node:assert/strict';
 import { test } from 'node:test';
-import { addExpense, call, category, db, del, env, get, loginAs, nightly, post, prepare, put, send, value, values } from './helper.js';
+import { ADMIN_CODE, addExpense, call, category, db, del, env, get, loginAs, nightly, post, prepare, send, setToday, value, values } from './helper.js';
 
 prepare();
 
-const cookies = (response) => response.headers.getSetCookie();
-const cookieValue = (response, name) =>
-  cookies(response).find((x) => x.startsWith(`${name}=`))?.split(';')[0].slice(name.length + 1);
-
-/** Discord の代わり。呼ばれた内容を calls に残す。 */
-function fakeDiscord(t, profile, { ok: accepted = true } = {}) {
-  const calls = [];
-  t.mock.method(globalThis, 'fetch', async (url, init) => {
-    calls.push({ url, init });
-    if (!accepted) return new Response('{}', { status: 401 });
-    return Response.json(url.endsWith('/token') ? { access_token: 'discord-token' } : profile);
-  });
-  return calls;
+/** コードを入れてログインし、返事と、ブラウザが覚える文字を返す。 */
+async function enter(code) {
+  const response = await send('/api/login',
+    { method: 'POST', headers: { Origin: 'https://kakeibo.example' }, body: JSON.stringify({ code }) });
+  const [cookie] = response.headers.getSetCookie();
+  return { status: response.status, cookie, token: cookie?.split(';')[0].split('=')[1] };
 }
 
-/** ログインを最初から最後まで行い、最後の返事を返す。 */
-async function login({ code = 'code', state } = {}) {
-  const start = await send('/login/discord');
-  const saved = cookieValue(start, '__Host-login');
-  return send(`/login/discord/callback?code=${code}&state=${state ?? saved}`, { headers: { Cookie: `__Host-login=${saved}` } });
-}
+const invite = async (name = '次郎') => (await post('/api/admin/users', { name })).data;
+const findUser = async (name) => (await get('/api/admin/users')).data.find((u) => u.name === name);
 
-test('初めての人は許可待ちになり、管理者が許可すると使える', async (t) => {
-  const calls = fakeDiscord(t, { id: 'discord-jiro', username: 'jiro', global_name: '次郎' });
-  const start = await send('/login/discord');
-  const to = new URL(start.headers.get('Location'));
-  equal(to.origin, 'https://discord.com');
-  equal(to.searchParams.get('scope'), 'identify');
-  equal(to.searchParams.get('redirect_uri'), 'https://kakeibo.example/login/discord/callback');
+test('管理者が出した招待コードでログインすると、自分の家計簿が使える', async () => {
+  const { name, code, days } = await invite(' 次郎 ');
+  deepEqual([name, days], ['次郎', 3]);
+  match(code, /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+  equal((await findUser('次郎')).loggedIn, false);
 
-  const done = await login();
-  equal(done.headers.get('Location'), '/');
-  equal(new URLSearchParams(calls[0].init.body).get('client_secret'), 'secret');
-  match(cookies(done).find((x) => x.startsWith('__Host-session=')), /; Secure; HttpOnly; SameSite=Lax$/);
-  const jiro = cookieValue(done, '__Host-session');
-  equal(await value('select count(*) from sessions where token_hash = ?', jiro), 0, 'もとの文字は保存しない');
-
-  loginAs(jiro);
-  deepEqual((await get('/api/me')).data, { name: '次郎', status: 'PENDING', admin: false });
-  equal((await get('/api/categories')).status, 403);
-  equal((await get('/api/admin/users')).status, 403);
-
-  loginAs('taro');
-  const { data: [first] } = await get('/api/admin/users');
-  deepEqual([first.name, first.status, first.admin, 'discordId' in first], ['次郎', 'PENDING', false, false]);
-  equal((await put(`/api/admin/users/${first.id}`, { status: 'ACTIVE' })).status, 204);
-
-  loginAs(jiro);
+  const { status, cookie, token } = await enter(code);
+  equal(status, 204);
+  match(cookie, /^__Host-session=[0-9a-f]{64}; Path=\/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax$/);
+  equal((await findUser('次郎')).loggedIn, true);
+  loginAs(token);
+  deepEqual((await get('/api/me')).data, { name: '次郎', admin: false });
   equal((await get('/api/categories')).data.length, 20);
   equal((await get('/api/services')).data.length, 9);
+  equal((await get('/api/admin/users')).status, 403);
+
+  const saved = JSON.stringify([await values('select code_hash from invites'), await values('select token_hash from sessions')]);
+  ok(!saved.includes(token) && !saved.includes(code) && !saved.includes(code.replaceAll('-', '')), 'もとの文字は保存しない');
 });
 
-test('2回目のログインでは人を増やさず、名前だけ新しくする。止められた人は使えないまま', async (t) => {
-  fakeDiscord(t, { id: 'discord-hanako', username: 'hanako', global_name: null });
-  equal((await put('/api/admin/users/hanako', { status: 'STOPPED' })).status, 204);
-  loginAs(cookieValue(await login(), '__Host-session'));
-  deepEqual((await get('/api/me')).data, { name: 'hanako', status: 'STOPPED', admin: false });
-  equal((await get('/api/categories')).status, 403);
-  equal(await value('select count(*) from users'), 2);
-
-  loginAs('taro');
-  await put('/api/admin/users/hanako', { status: 'ACTIVE' });
-  equal(await value("select count(*) from categories where user_id = 'hanako'"), 20, '再開しても、カテゴリは増えない');
+test('コードは、小文字や全角、線なしでも通り、3日間は何度でも使える', async () => {
+  const { code } = await invite();
+  equal((await enter(code.toLowerCase().replaceAll('-', ''))).status, 204);
+  equal((await enter(` ${code.replace(/[A-Z0-9]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0xfee0)).replaceAll('-', 'ー')} `)).status, 204);
+  setToday('2026-12-24');
+  equal((await enter(code)).status, 204);
+  setToday('2026-12-26');
+  equal((await enter(code)).status, 400);
+  equal(await value("select count(*) from users where name = '次郎'"), 1);
+  await nightly();
+  equal(await value('select count(*) from invites'), 0, '期限切れは夜に片づける');
 });
 
-test('管理者は、初めてのログインからすぐ使える', async (t) => {
-  env.ADMIN_DISCORD_ID = 'discord-saburo';
-  fakeDiscord(t, { id: 'discord-saburo', username: 'saburo' });
-  loginAs(cookieValue(await login(), '__Host-session'));
-  deepEqual((await get('/api/me')).data, { name: 'saburo', status: 'ACTIVE', admin: true });
-  equal((await get('/api/categories')).data.length, 20);
-});
-
-test('管理者を決める前にログインして許可待ちになっても、決めた後にログインし直せば使える', async (t) => {
-  env.ADMIN_DISCORD_ID = undefined;
-  fakeDiscord(t, { id: 'discord-saburo', username: 'saburo' });
-  loginAs(cookieValue(await login(), '__Host-session'));
-  equal((await get('/api/me')).data.status, 'PENDING');
-  env.ADMIN_DISCORD_ID = 'discord-saburo';
-  loginAs(cookieValue(await login(), '__Host-session'));
-  deepEqual((await get('/api/me')).data, { name: 'saburo', status: 'ACTIVE', admin: true });
-  equal((await get('/api/categories')).data.length, 20);
-});
-
-test('自分のブラウザで始めていないログイン、やめたログイン、Discordが断ったログインは進まない', async (t) => {
-  const calls = fakeDiscord(t, {}, { ok: false });
-  t.mock.method(console, 'error', () => {});
-  equal((await login({ state: 'ほかの人の印' })).headers.get('Location'), '/?login=failed');
-  equal((await send('/login/discord/callback?code=x&state=')).headers.get('Location'), '/?login=failed');
-  equal((await login({ code: '' })).headers.get('Location'), '/?login=canceled');
-  equal(calls.length, 0);
-  equal((await login()).headers.get('Location'), '/?login=failed');
-  equal(await value('select count(*) from users'), 2);
+test('ちがうコード、空のコードでは入れない', async () => {
+  await invite();
+  equal((await post('/api/login', { code: 'AAAA-AAAA-AAAA' })).data.fields.code, 'コードがちがうか、期限が切れています');
+  equal((await post('/api/login', { code: ' ' })).data.fields.code, 'コードを入れてください');
+  equal((await post('/api/login', { code: '---' })).status, 400);
+  equal((await post('/api/login', {})).status, 400);
+  equal((await post('/api/login', { code: 1 })).status, 400);
   equal(await value('select count(*) from sessions'), 2);
 });
 
-test('許可待ちは20人まで', async (t) => {
-  fakeDiscord(t, { id: 'discord-new', username: 'new' });
-  await db.batch(Array.from({ length: 20 }, (_, i) =>
-    db.prepare("insert into users values (?, ?, 'x', 'PENDING', '2026-01-01')").bind(`p${i}`, `d${i}`)));
-  equal((await login()).headers.get('Location'), '/?login=full');
-  equal(await value('select count(*) from users'), 22);
+test('コードを出し直すと、前のコードは使えなくなる。ログイン中の人はそのまま使える', async () => {
+  const { code: old } = await invite();
+  const { token } = await enter(old);
+  const { data } = await post(`/api/admin/users/${(await findUser('次郎')).id}/code`);
+  equal(data.name, '次郎');
+  equal((await enter(old)).status, 400);
+  equal((await enter(data.code)).status, 204);
+  loginAs(token);
+  equal((await get('/api/me')).status, 200);
+});
+
+test('止めると、すぐに使えなくなり、コードも使えない。もう一度コードを出すと、前の記録のまま使える', async () => {
+  const { code } = await invite();
+  const { token } = await enter(code);
+  loginAs(token);
+  equal((await get('/api/categories')).status, 200);
+  loginAs('taro');
+  const { id } = await findUser('次郎');
+  equal((await post(`/api/admin/users/${id}/stop`)).status, 204);
+  equal((await findUser('次郎')).status, 'STOPPED');
+  equal((await enter(code)).status, 400);
+  loginAs(token);
+  equal((await get('/api/categories')).status, 401);
+
+  loginAs('taro');
+  const { data } = await post(`/api/admin/users/${id}/code`);
+  loginAs(token);
+  equal((await get('/api/me')).status, 401, '前に入っていた機械は、コードを入れ直す');
+  loginAs((await enter(data.code)).token);
+  equal((await get('/api/categories')).data.length, 20, 'カテゴリは増えない');
+});
+
+test('管理者は、設定に入れたコードで入る。初めてのときに登録され、2回目は増えない', async () => {
+  loginAs((await enter(ADMIN_CODE.toUpperCase())).token);
+  deepEqual((await get('/api/me')).data, { name: '太郎', admin: true });
+
+  await db.batch(['commutes', 'service_plans', 'services', 'payment_methods', 'categories', 'users'].map((t) => db.prepare(`delete from ${t}`)));
+  for (let i = 0; i < 2; i++) {
+    loginAs((await enter(ADMIN_CODE)).token);
+    deepEqual((await get('/api/me')).data, { name: '管理者', admin: true });
+  }
+  equal(await value('select count(*) from users'), 1);
+  equal((await get('/api/categories')).data.length, 20);
+});
+
+test('管理者のコードがないときや、短すぎるときは、管理者として入れない', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  env.ADMIN_CODE = 'mijikai';
+  equal((await enter('mijikai')).status, 400);
+  equal(console.error.mock.callCount(), 1);
+  env.ADMIN_CODE = 'にほんごだけのとてもながいあんしょうばんごうです';
+  equal((await enter(env.ADMIN_CODE)).status, 400);
+  env.ADMIN_CODE = undefined;
+  equal((await enter('undefined')).status, 400);
+  env.ADMIN_CODE = '';
+  equal((await enter('x')).status, 400);
+});
+
+test('使っている間は期限がのび、1年使わないと切れる', async () => {
+  const { token } = await enter(ADMIN_CODE);
+  loginAs(token);
+  const me = () => send('/api/me', { headers: { Cookie: `__Host-session=${token}` } });
+  equal((await me()).headers.get('Set-Cookie'), null, '毎回は書きかえない');
+  setToday('2027-11-01');
+  match((await me()).headers.get('Set-Cookie'), new RegExp(`^__Host-session=${token}; .*Max-Age=31536000`));
+  setToday('2028-10-30');
+  equal((await me()).status, 200);
+  setToday('2029-10-31');
+  equal((await me()).status, 401);
 });
 
 test('ログインしていない人、期限が切れた人、ログアウトした人は使えない', async () => {
@@ -134,15 +155,17 @@ test('ほかのサイトからは書き込めない', async () => {
 });
 
 test('使う人の管理は、管理者だけができる。自分は止めたり消したりできない', async () => {
-  equal((await put('/api/admin/users/taro', { status: 'STOPPED' })).status, 404);
+  equal((await post('/api/admin/users/taro/stop')).status, 404);
+  equal((await post('/api/admin/users/taro/code')).status, 404);
   equal((await del('/api/admin/users/taro')).status, 404);
-  equal((await put('/api/admin/users/hanako', { status: 'PENDING' })).status, 400);
+  equal((await post('/api/admin/users/nai/code')).status, 404);
+  equal((await post('/api/admin/users', { name: ' ' })).data.fields.name, '名前を入れてください');
   loginAs('hanako');
-  equal((await get('/api/admin/users')).status, 403);
+  equal((await post('/api/admin/users', { name: 'x' })).status, 403);
+  equal((await post('/api/admin/users/taro/code')).status, 403);
+  equal((await post('/api/admin/users/taro/stop')).status, 403);
   equal((await del('/api/admin/users/taro')).status, 403);
-  env.ADMIN_DISCORD_ID = undefined;
-  loginAs('taro');
-  equal((await get('/api/admin/users')).status, 403, '管理者を決めていなければ、誰も管理できない');
+  equal(await value('select count(*) from invites'), 0);
 });
 
 test('使う人を消すと、その人の記録だけが全部消える', async () => {
@@ -167,7 +190,7 @@ test('練習用の人は、自分のPCの中で、練習用の設定のときだ
   equal((await get('/api/me')).status, 401, '練習用の設定がまちがって本番に入っても、使えない');
   const { default: worker } = await import('../server/index.js');
   const local = () => worker.fetch(new Request('http://localhost:8787/api/me'), env);
-  deepEqual(await (await local()).json(), { name: '練習用', status: 'ACTIVE', admin: true });
+  deepEqual(await (await local()).json(), { name: '練習用', admin: true });
   equal((await local()).status, 200);
   equal(await value("select count(*) from categories where user_id = 'practice'"), 20);
   delete env.PRACTICE;

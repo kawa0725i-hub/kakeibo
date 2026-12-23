@@ -85,7 +85,7 @@ test('おかしなファイルを選んでも、今の記録は変わらない',
 
 test('バックアップする項目は、本当の表の項目と同じ', async () => {
   const tables = await values(`select m.name from sqlite_master m join pragma_table_info(m.name) c
-    where m.type = 'table' and c.name = 'user_id' and m.name not in ('settings', 'sessions')`);
+    where m.type = 'table' and c.name = 'user_id' and m.name not in ('settings', 'sessions', 'invites')`);
   deepEqual(Object.keys(TABLES).sort(), tables.sort());
   for (const table of tables) {
     const { results } = await db.prepare(`pragma table_info(${table})`).all();

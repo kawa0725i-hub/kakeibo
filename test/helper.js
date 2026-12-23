@@ -1,4 +1,4 @@
-// テストの土台。毎回、空のデータベースに太郎と花子の2人を用意し、太郎で始める
+// テストの土台。毎回、空のデータベースに太郎と花子の2人を用意し、管理者の太郎で始める
 import { readdirSync, readFileSync } from 'node:fs';
 import { after, before, beforeEach, mock } from 'node:test';
 import { getPlatformProxy } from 'wrangler';
@@ -6,6 +6,7 @@ import worker from '../server/index.js';
 import { firstDataStatements } from '../server/first-data.js';
 
 const ORIGIN = 'https://kakeibo.example';
+export const ADMIN_CODE = 'test-admin-code-1234567890';
 const MIGRATIONS = new URL('../migrations/', import.meta.url);
 
 export let db;
@@ -28,12 +29,12 @@ export function prepare() {
 
   beforeEach(async () => {
     await db.batch(['settings', 'commutes', 'subscriptions', 'service_plans', 'services', 'fixed_costs', 'budgets',
-      'transactions', 'payment_methods', 'categories', 'sessions', 'users'].map((t) => db.prepare(`delete from ${t}`)));
-    env = { DB: db, DISCORD_CLIENT_ID: 'client', DISCORD_CLIENT_SECRET: 'secret', ADMIN_DISCORD_ID: 'discord-taro' };
+      'transactions', 'payment_methods', 'categories', 'sessions', 'invites', 'users'].map((t) => db.prepare(`delete from ${t}`)));
+    env = { DB: db, ADMIN_CODE };
     setToday('2026-12-22');
     for (const [id, name] of [['taro', '太郎'], ['hanako', '花子']]) {
       await db.batch([
-        db.prepare("insert into users values (?, ?, ?, 'ACTIVE', '2026-01-01')").bind(id, `discord-${id}`, name),
+        db.prepare("insert into users values (?, ?, 'ACTIVE', ?, '2026-01-01')").bind(id, name, id === 'taro' ? 1 : 0),
         db.prepare("insert into sessions values (?, ?, '9999-01-01')").bind(await sha256(id), id),
         ...firstDataStatements(db, id),
       ]);

@@ -46,13 +46,17 @@ const collection = (path) => ({
 const path = (t) => `/transactions/${t.date}/${encodeURIComponent(t.id)}`;
 
 export const api = {
-  /** ログインしている人。name、status（PENDING / ACTIVE / STOPPED）、admin。 */
+  /** ログインしている人の name と admin。 */
   me: () => request('GET', '/me'),
+  login: (code) => request('POST', '/login', { code }),
   logout: () => request('POST', '/logout'),
   /** 使う人の管理。管理者だけが使える。 */
   users: {
     list: () => request('GET', '/admin/users'),
-    changeStatus: (id, status) => request('PUT', `/admin/users/${id}`, { status }),
+    /** 人を足す。招待コードが返る。 */
+    add: (name) => request('POST', '/admin/users', { name }),
+    newCode: (id) => request('POST', `/admin/users/${id}/code`),
+    stop: (id) => request('POST', `/admin/users/${id}/stop`),
     remove: (id) => request('DELETE', `/admin/users/${id}`),
   },
   categories: collection('/categories'),

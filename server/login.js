@@ -1,95 +1,91 @@
-// Discord でログインする。Discord からもらうのは、ユーザーIDと名前だけ
-import { rememberUser } from './users.js';
+// 招待コードでログインする
+import { invalid } from './errors.js';
+import { hash, newToken } from './secrets.js';
+import { createUser } from './users.js';
+import { text, validate } from './validate.js';
 
-const DISCORD = 'https://discord.com';
-const SESSION = '__Host-session';
-const STATE = '__Host-login';
-const SESSION_DAYS = 90;
+const COOKIE = '__Host-session';
+const DAY = 24 * 60 * 60;
+const SESSION_DAYS = 365;
+const RENEW_DAYS = 30; // 使っていれば、1か月ごとに期限をのばす
+const ADMIN_CODE_LENGTH = 20;
+const PRACTICE = { id: 'practice', name: '練習用', admin: true };
 
-/** ログインが終わったら戻ってくるアドレス。Discord の画面にも、同じものを登録しておく。 */
-const callback = (url) => `${url.origin}/login/discord/callback`;
+const cookie = (value, seconds) => `${COOKIE}=${value}; Path=/; Max-Age=${seconds}; Secure; HttpOnly; SameSite=Lax`;
 
-const cookie = (name, value, seconds) =>
-  `${name}=${value}; Path=/; Max-Age=${seconds}; Secure; HttpOnly; SameSite=Lax`;
+const readCookie = (request) =>
+  (request.headers.get('Cookie') ?? '').split('; ').find((x) => x.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
 
-const readCookie = (request, name) =>
-  (request.headers.get('Cookie') ?? '').split('; ').find((x) => x.startsWith(`${name}=`))?.slice(name.length + 1);
+const daysLater = (days) => new Date(Date.now() + days * DAY * 1000).toISOString();
 
-const toHex = (bytes) => [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-
-const randomText = () => toHex(crypto.getRandomValues(new Uint8Array(32)));
-
-async function hash(token) {
-  return toHex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))));
-}
-
-function redirect(location, ...cookies) {
-  const headers = new Headers({ Location: location, 'Cache-Control': 'no-store' });
-  for (const value of cookies) headers.append('Set-Cookie', value);
-  return new Response(null, { status: 302, headers });
-}
-
-export function startLogin({ url, env }) {
-  const state = randomText();
-  const query = new URLSearchParams({
-    response_type: 'code', client_id: env.DISCORD_CLIENT_ID, scope: 'identify', redirect_uri: callback(url), state,
-  });
-  return redirect(`${DISCORD}/oauth2/authorize?${query}`, cookie(STATE, state, 600));
-}
-
-/** うまくいかなかったときは、/?login=… で画面に理由を知らせる。 */
-export async function finishLogin({ request, url, query, env, db }) {
-  const clear = cookie(STATE, '', 0);
-  const state = readCookie(request, STATE);
-  // このブラウザで始めたログインのときだけ続ける。ほかの人のアカウントでログインさせられないようにする
-  if (!state || query.get('state') !== state) return redirect('/?login=failed', clear);
-  if (!query.get('code')) return redirect('/?login=canceled', clear);
-
-  const profile = await askDiscord(query.get('code'), callback(url), env);
-  if (!profile) return redirect('/?login=failed', clear);
-  const userId = await rememberUser(db, env, profile);
-  if (!userId) return redirect('/?login=full', clear);
-
-  const token = randomText();
-  const expires = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000).toISOString();
+export async function login(context) {
+  const { db, env } = context;
+  const input = validate({ code: text(100, { required: 'コードを入れてください', name: 'コード' }) }, await context.body());
+  const code = plain(input.code);
+  const userId = await findAdmin(db, env, code) ?? await findInvited(db, code);
+  if (!userId) throw invalid({ code: 'コードがちがうか、期限が切れています' });
+  const token = newToken();
   await db.prepare('insert into sessions (token_hash, user_id, expires_at) values (?, ?, ?)')
-    .bind(await hash(token), userId, expires).run();
-  return redirect('/', clear, cookie(SESSION, token, SESSION_DAYS * 24 * 60 * 60));
+    .bind(await hash(token), userId, daysLater(SESSION_DAYS)).run();
+  return new Response(null, { status: 204, headers: { 'Set-Cookie': cookie(token, SESSION_DAYS * DAY) } });
 }
 
-async function askDiscord(code, redirectUri, env) {
-  const tokenResponse = await fetch(`${DISCORD}/api/oauth2/token`, {
-    method: 'POST',
-    body: new URLSearchParams({
-      grant_type: 'authorization_code', code, redirect_uri: redirectUri,
-      client_id: env.DISCORD_CLIENT_ID, client_secret: env.DISCORD_CLIENT_SECRET,
-    }),
-  });
-  if (!tokenResponse.ok) {
-    console.error('Discord のログインに失敗しました', tokenResponse.status);
+/** 大文字と小文字、全角と半角、線や空白の違いをなくす。スマホで入れると、自動で変わることがあるため。 */
+const plain = (code) => code.normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+/** 管理者のコードは、Cloudflare の設定に自分で入れたもの。初めて使ったときに、管理者を登録する。 */
+async function findAdmin(db, env, code) {
+  if (!env.ADMIN_CODE) return null;
+  const adminCode = plain(env.ADMIN_CODE);
+  if (adminCode.length < ADMIN_CODE_LENGTH) {
+    console.error(`ADMIN_CODE が短すぎるので使えません。英数字で${ADMIN_CODE_LENGTH}文字以上にしてください`);
     return null;
   }
-  const { access_token: accessToken } = await tokenResponse.json();
-  const userResponse = await fetch(`${DISCORD}/api/users/@me`, { headers: { Authorization: `Bearer ${accessToken}` } });
-  if (!userResponse.ok) {
-    console.error('Discord から名前を受け取れませんでした', userResponse.status);
-    return null;
+  if (await hash(code) !== await hash(adminCode)) return null;
+  const known = await db.prepare('select id from users where admin = 1').first('id');
+  if (known) return known;
+  const id = crypto.randomUUID();
+  await db.batch(createUser(db, { id, name: '管理者', admin: true }));
+  return id;
+}
+
+/** 期限までは何度でも使える。iPhone では、Safari とホーム画面のアプリで別々にログインすることがあるため。 */
+async function findInvited(db, code) {
+  return db.prepare('select user_id from invites where code_hash = ? and expires_at > ?')
+    .bind(await hash(code), new Date().toISOString()).first('user_id');
+}
+
+/** 今使っている人。ログインしていなければ null。 */
+export async function findCurrentUser({ request, db, env, url }) {
+  // 練習用はログインなしで使えてしまうので、自分のPCの中で、練習用の設定で動かしたときだけ
+  if (env.PRACTICE === 'yes' && url.hostname === 'localhost') {
+    const known = await db.prepare('select 1 from users where id = ?').bind(PRACTICE.id).first();
+    if (!known) await db.batch(createUser(db, { ...PRACTICE, admin: false }));
+    return PRACTICE;
   }
-  const { id, username, global_name: globalName } = await userResponse.json();
-  return { discordId: id, name: globalName || username };
+  const token = readCookie(request);
+  if (!token) return null;
+  const user = await db.prepare(`
+    select u.id, u.name, u.admin, s.expires_at as expiresAt from sessions s join users u on u.id = s.user_id
+    where s.token_hash = ? and s.expires_at > ? and u.status = 'ACTIVE'`)
+    .bind(await hash(token), new Date().toISOString()).first();
+  return user && { ...user, admin: Boolean(user.admin) };
+}
+
+/** アプリを開くたびに呼ばれる。使い続けている間は、コードを入れ直さなくてよいように期限をのばす。 */
+export async function renewSession({ request, db }, { name, admin, expiresAt }) {
+  const headers = { 'Cache-Control': 'no-store' };
+  if (expiresAt && expiresAt < daysLater(SESSION_DAYS - RENEW_DAYS)) {
+    const token = readCookie(request);
+    await db.prepare('update sessions set expires_at = ? where token_hash = ?')
+      .bind(daysLater(SESSION_DAYS), await hash(token)).run();
+    headers['Set-Cookie'] = cookie(token, SESSION_DAYS * DAY);
+  }
+  return Response.json({ name, admin }, { headers });
 }
 
 export async function logout({ request, db }) {
-  const token = readCookie(request, SESSION);
+  const token = readCookie(request);
   if (token) await db.prepare('delete from sessions where token_hash = ?').bind(await hash(token)).run();
-  return new Response(null, { status: 204, headers: { 'Set-Cookie': cookie(SESSION, '', 0) } });
-}
-
-/** ログインしている人。いなければ null。 */
-export async function findSessionUser({ request, db }) {
-  const token = readCookie(request, SESSION);
-  if (!token) return null;
-  return db.prepare(`
-    select u.id, u.discord_id as discordId, u.name, u.status from sessions s join users u on u.id = s.user_id
-    where s.token_hash = ? and s.expires_at > ?`).bind(await hash(token), new Date().toISOString()).first();
+  return new Response(null, { status: 204, headers: { 'Set-Cookie': cookie('', 0) } });
 }
