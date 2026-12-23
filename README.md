@@ -202,10 +202,9 @@ git pull
 git switch -c 枝の名前
 ```
 
-終わったら。テストを通してから送り、プルリクエストを作る
+終わったら。送って、プルリクエストを作る。Node.js を入れてあるPCなら、その前に `npm test` を動かす
 
 ```
-npm test
 git add .
 git commit -m "何をしたか"
 git push -u origin HEAD
