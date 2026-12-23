@@ -49,6 +49,30 @@ export async function recognize(canvas) {
   }
 }
 
+/** 切り出した行を1つずつ読む。jobs は { images, letters } の並びで、返りは、同じ並びの { text, trust }。letters は、使う文字。 */
+export async function recognizeLines(jobs, onProgress) {
+  const worker = await start();
+  const total = jobs.reduce((sum, { images }) => sum + images.length, 0);
+  let done = 0;
+  try {
+    const results = [];
+    await worker.reinitialize('jpn', 1);
+    for (const { images, letters = '' } of jobs) {
+      await worker.setParameters({ tessedit_pageseg_mode: LINE, tessedit_char_whitelist: letters, user_defined_dpi: '300', preserve_interword_spaces: '1' });
+      const found = [];
+      for (const image of images) {
+        const { data } = await worker.recognize(image, {}, { text: true });
+        found.push({ text: data.text.trim(), trust: Math.round(data.confidence) });
+        onProgress?.(++done / total);
+      }
+      results.push(found);
+    }
+    return results;
+  } finally {
+    await worker.terminate();
+  }
+}
+
 async function start() {
   await getParts(PLACE, FILES);
   return new Promise((done, stop) => {

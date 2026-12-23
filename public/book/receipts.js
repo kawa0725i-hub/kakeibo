@@ -36,6 +36,13 @@ function isSameShop(a, b) {
   return a === b || differences(a, b) <= Math.floor(Math.min(a.length, b.length) / 3);
 }
 
+/** 画面の写しを読んだ店名が、本当は同じ名前か。数字が違うものと、2文字より多く違うものは、別の支店とみる。 */
+export function isMisread(a, b) {
+  [a, b] = [simple(a), simple(b)];
+  const digits = (text) => text.replace(/\D/g, '');
+  return a === b || (digits(a) === digits(b) && differences(a, b) <= Math.min(2, Math.floor(Math.min(a.length, b.length) / 5)));
+}
+
 /** a を b にするのに、変える、足す、消す文字の数。 */
 function differences(a, b) {
   let row = [...b, ''].map((_, i) => i);

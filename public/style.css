@@ -338,6 +338,8 @@ main {
 .imports .todo { background: var(--note-soft); }
 .twin { display: flex; gap: 6px; font-size: .875rem; color: var(--note); font-weight: 800; }
 .twin .icon { width: 20px; height: 20px; }
+.imports li > input { width: 100%; min-height: 46px; padding: 6px 12px; border: 2px solid var(--line); border-radius: 14px; background: var(--page); }
+.gaps { margin: 6px 0 0; padding-left: 1.1em; list-style: disc; font-size: .9375rem; }
 .inline { display: flex; align-items: center; gap: 10px; }
 .inline select { flex: 1; min-width: 0; min-height: 46px; padding: 6px 10px; border: 2px solid var(--line); border-radius: 14px; background: var(--page); }
 .inline .chip { flex: none; margin-left: auto; }

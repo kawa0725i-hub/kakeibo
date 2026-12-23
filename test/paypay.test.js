@@ -23,7 +23,7 @@ test('ファイルを、1件ずつに読む', () => {
     ['2026/12/02 09:00:00', '-', '50', '返金', '-', '00000000000000000001'],
   ));
   deepEqual(rows[0], {
-    key: '00000000000000000001|支払い|EXPENSE|1200', kind: 'PAY', label: '支払い', type: 'EXPENSE', amount: 1200, date: '2026-12-05', time: '12:00', shop: '見本,"商店"',
+    number: '00000000000000000001', key: '00000000000000000001|支払い|EXPENSE|1200', kind: 'PAY', label: '支払い', type: 'EXPENSE', amount: 1200, date: '2026-12-05', time: '12:00', shop: '見本,"商店"',
   });
   deepEqual(rows.map((r) => [r.kind, r.type, r.amount]), [['PAY', 'EXPENSE', 1200], ['CHARGE', 'INCOME', 3000], ['UNREADABLE', 'INCOME', null], ['OTHER', 'INCOME', 50]]);
   equal(rows[3].shop, '');

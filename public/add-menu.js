@@ -55,7 +55,7 @@ export const AddMenu = {
             <input v-if="store.seen.includes('receipt')" type="file" accept="image/*" capture="environment" @change="read"><pic name="camera" tone="1"/><span><b>レシートを撮る</b><small>店名や金額を読み取る</small></span></component></li>
           <li><label><input type="file" accept="image/*" @change="read"><pic name="picture" tone="3"/><span><b>画像を選ぶ</b><small>電子レシートの画面や、撮ってある写真</small></span></label></li>
           <li><label><input type="file" accept="application/pdf,.pdf" @change="read"><pic name="file" tone="6"/><span><b>PDFを選ぶ</b><small>ネットの店の領収書など</small></span></label></li>
-          <li><button type="button" @click="open('paypay')"><pic name="phone" tone="5"/><span><b>PayPay</b><small>取引履歴のファイルから、まとめて入れる</small></span></button></li>
+          <li><button type="button" @click="open('paypay')"><pic name="phone" tone="5"/><span><b>PayPay</b><small>取引履歴のスクショかファイルで、まとめて入れる</small></span></button></li>
         </ul>
         <p class="muted center">画像やファイルは、スマホの中で読みます。外には送りません。</p>
       </template>
