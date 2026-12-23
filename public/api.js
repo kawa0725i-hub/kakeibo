@@ -7,6 +7,7 @@ import { commute } from './book/commute.js';
 import { csvOf } from './book/csv.js';
 import { AppError } from './book/errors.js';
 import { makeNotice, noticeOf } from './book/notice.js';
+import { findTwins, hintFor } from './book/receipts.js';
 import { fixedCosts, subscriptions } from './book/recurring.js';
 import { services } from './book/services.js';
 import { budgetOf, monthSummary, saveBudget, yearSummary } from './book/totals.js';
@@ -81,6 +82,15 @@ export function createApi(request, keep) {
     open: () => book.open(),
     phrase: () => book.phrase(),
     phraseKept: () => book.change(({ settings }) => void (settings.phraseKept = true)),
+
+    /** 読み取ったレシート。画像と読み取りは、receipt フォルダが受け持つ。 */
+    receipts: {
+      /** 前の記録から、店名を直し、カテゴリと支払い方法を選んでおく。 */
+      hint: read(hintFor),
+      /** 金額と日付が同じ、もう記録してある明細。 */
+      twins: read(findTwins),
+      add: change((book, input) => addTransaction(book, input, 'RECEIPT')),
+    },
 
     /** 毎晩の通知。 */
     push: {

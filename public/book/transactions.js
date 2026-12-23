@@ -58,10 +58,10 @@ export function listTransactions(book, { from, to, type, categoryId, paymentMeth
     (!word || normalize(t.shop).includes(word) || normalize(t.memo).includes(word)));
 }
 
-export function addTransaction(book, value) {
+export function addTransaction(book, value, source = 'MANUAL') {
   const input = validate(transactionRules, value);
   checkChoices(book, input.type, input);
-  return insertTransaction(book, input, 'MANUAL');
+  return insertTransaction(book, input, source);
 }
 
 /** before は変更する前の明細。登録元は変えない。 */

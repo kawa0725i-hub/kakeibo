@@ -18,7 +18,8 @@ export const store = reactive({
   commute: null, // 会社までの交通費。使わない人は null
   status: 'loading', // loading / ready / error / login（ログインの前） / new（合言葉を見せる）
   message: '',
-  form: null, // 登録・編集を開いているとき { transaction }
+  adding: false, // 登録のしかたを選んでいるとき
+  form: null, // 登録・編集を開いているとき { transaction, draft }。draft はレシートを読み取った内容
   toast: '',
 });
 
@@ -49,7 +50,7 @@ export async function open() {
   }
 }
 
-const askLogin = () => Object.assign(store, { me: null, status: 'login', form: null });
+const askLogin = () => Object.assign(store, { me: null, status: 'login', form: null, adding: false });
 
 /** 月の明細と予算などを、受け取ってある記録から出す。そろってから切り替えるので、前の月の数字が混ざらない。 */
 export async function load(month = store.month) {

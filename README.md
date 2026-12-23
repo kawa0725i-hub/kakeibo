@@ -40,6 +40,7 @@ Cloudflare の無料の範囲で動かす。家のPCはつけておかなくて�
 | 役割 | 使うもの |
 |---|---|
 | 画面 | Vue 3。組み立ては不要。`public` フォルダ |
+| レシートの読み取り | Tesseract.js。使う人のスマホの中。`public/receipt` フォルダ |
 | 記録の計算と暗号 | 使う人のスマホの中。`public/book` フォルダ |
 | ログイン、暗号にした記録をあずかる | Cloudflare Workers（JavaScript）。`server` フォルダ |
 | 保存 | Cloudflare D1（SQLite と同じ書き方のデータベース）。`migrations` フォルダ |

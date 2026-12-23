@@ -13,6 +13,7 @@ const icons = {
   up: 'M6 15l6-6 6 6',
   down: 'M6 9l6 6 6-6',
   check: 'M5 12.5l4.5 4.5L19 7.5',
+  warn: 'M12 4l9 16H3zM12 10v4M12 17v.5',
 };
 
 const Icon = {
@@ -163,7 +164,7 @@ const ChoiceFields = {
     </field>`,
 };
 
-/** 上に重ねて出す入力の画面。form は useForm() の戻り値。action は決めるボタンの名前。small なら、下から少しだけ出す。 */
+/** 上に重ねて出す入力の画面。form は useForm() の戻り値。action は決めるボタンの名前で、null なら出さない。small なら、下から少しだけ出す。 */
 const Sheet = {
   props: { title: String, form: Object, action: { default: '保存する' }, small: Boolean },
   emits: ['close', 'save'],
@@ -177,7 +178,7 @@ const Sheet = {
           <button type="button" class="secondary small" @click="$emit('close')">やめる</button><h2>{{ title }}</h2><span></span>
         </header>
         <div class="sheet-body"><slot/></div>
-        <footer class="sheet-foot">
+        <footer v-if="action" class="sheet-foot">
           <p v-if="form.message" class="form-message" role="alert">{{ form.message }}</p>
           <button class="primary" :disabled="form.busy">{{ form.busy ? '保存しています…' : action }}</button>
         </footer>

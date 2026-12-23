@@ -1,4 +1,5 @@
 import { createApp } from './vendor/vue-3.5.48.js';
+import { AddMenu } from './add-menu.js';
 import { art } from './art.js';
 import { EntryForm } from './entry-form.js';
 import { lastDay, monthOf } from './format.js';
@@ -45,7 +46,7 @@ const screens = {
 };
 
 const App = {
-  components: { EntryForm, Join, Login, NewPhrase },
+  components: { AddMenu, EntryForm, Join, Login, NewPhrase },
   setup: () => ({ store, go, open }),
 
   computed: {
@@ -96,12 +97,13 @@ const App = {
     <nav class="tabs" aria-label="メニュー">
       <button :aria-current="screen.tab === 'home' ? 'page' : null" @click="go('home')"><span><icon name="home"/></span>ホーム</button>
       <button :aria-current="screen.tab === 'graph' ? 'page' : null" @click="go('graph')"><span><icon name="graph"/></span>グラフ</button>
-      <button class="plus" :disabled="!store.categories.length" @click="store.form = { transaction: null }"><span><icon name="add"/></span>登録</button>
+      <button class="plus" :disabled="!store.categories.length" @click="store.adding = true"><span><icon name="add"/></span>登録</button>
       <button :aria-current="screen.tab === 'search' ? 'page' : null" @click="go('search')"><span><icon name="search"/></span>検索</button>
       <button :aria-current="screen.tab === 'settings' ? 'page' : null" @click="go('settings')"><span><icon name="settings"/></span>設定</button>
     </nav>
 
-    <entry-form v-if="store.form" :transaction="store.form.transaction" :default-date="defaultDate"
+    <add-menu v-if="store.adding"></add-menu>
+    <entry-form v-if="store.form" :transaction="store.form.transaction" :draft="store.form.draft" :default-date="defaultDate"
       @saved="saved" @deleted="deleted" @close="store.form = null"></entry-form>
     </template>
 
