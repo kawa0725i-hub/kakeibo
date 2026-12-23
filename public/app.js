@@ -2,7 +2,7 @@ import { createApp } from './vendor/vue-3.5.48.js';
 import { AddMenu } from './add-menu.js';
 import { art } from './art.js';
 import { EntryForm } from './entry-form.js';
-import { isAndroid, isInstalled, isIphone } from './device-kind.js';
+import { isAndroid, isIphone } from './device-kind.js';
 import { lastDay, monthOf } from './format.js';
 import { parts } from './parts.js';
 import { pushState } from './push.js';
@@ -23,9 +23,11 @@ import { NewPhrase, ShowPhrase } from './screens/phrase.js';
 import { Search } from './screens/search.js';
 import { Services } from './screens/services.js';
 import { Settings } from './screens/settings.js';
+import { Suggestions } from './screens/suggestions.js';
 import { AddSubscriptions, Subscriptions } from './screens/subscriptions.js';
 import { Users } from './screens/users.js';
-import { go, load, open, openScreen, store, toast } from './store.js';
+import { go, load, markSeen, open, openScreen, store, toast } from './store.js';
+import { needsInstall, Tour } from './tour.js';
 
 // アドレスの # の後ろが画面の名前。スマホの「戻る」でも前の画面に戻れる。tab は下のメニューで光らせるもの
 const screens = {
@@ -46,13 +48,14 @@ const screens = {
   backup: { view: Backup, tab: 'settings' },
   notice: { view: Notice, tab: 'settings' },
   phrase: { view: ShowPhrase, tab: 'settings' },
+  suggestions: { view: Suggestions, tab: 'settings' },
   users: { view: Users, tab: 'settings' },
   guide: { view: Guide, tab: 'settings' },
   paypay: { view: Paypay, tab: 'home' },
 };
 
 const App = {
-  components: { AddMenu, EntryForm, Join, Login, NewPhrase },
+  components: { AddMenu, EntryForm, Join, Login, NewPhrase, Tour },
   setup: () => ({ store, go, open }),
 
   computed: {
@@ -68,13 +71,13 @@ const App = {
   },
 
   watch: {
-    /** 初めての人に、ホーム画面への追加と、通知のしかたを、1回ずつ見せる。 */
+    /** 初めての人に、使い方の説明、ホーム画面への追加、通知のしかたを、1回ずつ見せる。 */
     async 'store.status'(status) {
-      if (status !== 'ready' || this.guided || !(isAndroid || isIphone)) return;
+      if (status !== 'ready' || this.guided) return;
       this.guided = true;
-      const name = !isInstalled() && !store.seen.includes('home') ? 'home'
-        : !store.seen.includes('notice') && await pushState(store.me) === 'off' ? 'notice' : null;
-      if (name && store.screen === 'home' && !store.adding && !store.form) go('guide', { name, then: name });
+      if (!store.seen.includes('tour')) store.touring = store.screen === 'home' && !store.adding && !store.form;
+      else if (needsInstall()) this.showGuide('home');
+      else if ((isAndroid || isIphone) && !store.seen.includes('notice') && await pushState(store.me) === 'off') this.showGuide('notice');
     },
     // 入力の画面より上に出すため、出すたびに開き直す
     'store.toast'(text) {
@@ -85,6 +88,16 @@ const App = {
   },
 
   methods: {
+    showGuide(name) {
+      if (store.screen === 'home' && !store.adding && !store.form) go('guide', { name, then: name });
+    },
+    /** 通知のしかたは、続けて出すと長いので、次に開いたときに見せる。 */
+    endTour() {
+      store.touring = false;
+      markSeen('tour');
+      scrollTo(0, 0);
+      if (needsInstall()) this.showGuide('home');
+    },
     async saved(transaction) {
       store.form = null;
       toast('保存しました');
@@ -119,6 +132,7 @@ const App = {
     <add-menu v-if="store.adding"></add-menu>
     <entry-form v-if="store.form" :transaction="store.form.transaction" :draft="store.form.draft" :default-date="defaultDate"
       @saved="saved" @deleted="deleted" @close="store.form = null"></entry-form>
+    <tour v-if="store.touring && store.status === 'ready' && store.screen === 'home'" @end="endTour"></tour>
     </template>
 
     <div ref="toast" class="toast" role="status" popover="manual"><span v-if="store.toast">{{ store.toast }}</span></div>`,

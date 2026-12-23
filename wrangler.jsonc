@@ -21,5 +21,6 @@
   // 管理者のコードは Cloudflare の画面で入れる。送り直しても消さない
   "keep_vars": true,
   "preview_urls": false,
-  "observability": { "enabled": true }
+  // エラーだけを残す。だれがいつ何を送ったかの記録（invocation_logs）は残さない。目安箱を匿名にするため
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
 }

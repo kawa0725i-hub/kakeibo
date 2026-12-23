@@ -278,6 +278,8 @@ main {
 .steps li + li { border: 0; }
 .password { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; }
 .user { display: grid; gap: 12px; }
+.suggestion { display: grid; gap: 6px; }
+.suggestion p { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* 入力 */
 .form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
@@ -362,6 +364,29 @@ details .muted { padding: 0 4px 8px; }
 .art text { fill: #fff; font-size: 9px; font-weight: 800; text-anchor: middle; }
 .art .plain { fill: #20302b; font-size: 8.5px; }
 .art .large { font-size: 15px; }
+
+/* 初めての人への説明。まわりを暗くして、押すところだけを光らせる */
+.tour { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; color: inherit; background: none; touch-action: none; }
+.tour::backdrop { background: none; }
+.tour-spot { position: absolute; left: 50%; top: 50%; width: 0; height: 0; box-shadow: 0 0 0 200vmax rgb(14 26 22 / .7); }
+.tour-spot.on { outline: 4px solid var(--hero); }
+.tour-card { position: absolute; isolation: isolate; inset-inline: 0; display: grid; gap: 6px; width: min(100% - 24px, 420px); margin: 0 auto; padding: 16px; border-radius: 26px; background: var(--page); text-align: center; }
+.tour-card.center { top: 50%; transform: translateY(-50%); }
+.tour-card:not(.center)::before { content: ''; position: absolute; z-index: -1; left: var(--arrow); width: 22px; height: 22px; border-radius: 5px; background: var(--page); transform: translateX(-50%) rotate(45deg); }
+.tour-card.below::before { top: -9px; }
+.tour-card.above::before { bottom: -9px; }
+.tour-talk { display: grid; justify-items: center; gap: 10px; }
+.tour-talk .purse { width: 170px; }
+.tour-card:not(.center) .tour-talk { grid-template-columns: 84px minmax(0, 1fr); align-items: center; text-align: left; }
+.tour-card:not(.center) .purse { width: 84px; }
+.tour h2 { margin-bottom: 4px; font-size: 1.1875rem; line-height: 1.4; }
+.tour h2, .tour-talk p { word-break: auto-phrase; }
+.tour-card.center h2, .tour-card.center .tour-talk p { text-wrap: balance; }
+.tour-dots { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.tour-dots p { display: flex; gap: 7px; padding-left: 4px; }
+.summary, .calendar button { scroll-margin-top: calc(24px + env(safe-area-inset-top)); }
+.tour-dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--edge); }
+.tour-dots .on { width: 22px; background: var(--accent); }
 
 /* レシートの読み取り */
 .menu-cards { display: grid; gap: 10px; }
@@ -458,6 +483,7 @@ details .muted { padding: 0 4px 8px; }
 
 @media (prefers-reduced-motion: no-preference) {
   .purse .eyes { transform-origin: 100px 116px; animation: blink 5s infinite; }
+  .tour-spot.on { transition: left .25s, top .25s, width .25s, height .25s; }
   .talk .hop { transform-origin: 100px 180px; animation: breathe 3s ease-in-out infinite; }
   .talk .angry .hop { animation: shake .45s linear infinite; }
   .talk .steam { transform-origin: 100px 60px; animation: puff 1s ease-in-out infinite; }

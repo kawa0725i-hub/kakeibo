@@ -19,6 +19,7 @@ export const store = reactive({
   seen: [], // 見た案内
   status: 'loading', // loading / ready / error / login（ログインの前） / new（合言葉を見せる）
   message: '',
+  touring: false, // 初めての人への説明を出しているとき
   adding: false, // 登録のしかたを選んでいるとき
   form: null, // 登録・編集を開いているとき { transaction, draft }。draft はレシートを読み取った内容
   toast: '',
@@ -51,7 +52,7 @@ export async function open() {
   }
 }
 
-const askLogin = () => Object.assign(store, { me: null, status: 'login', form: null, adding: false });
+const askLogin = () => Object.assign(store, { me: null, status: 'login', form: null, adding: false, touring: false });
 
 /** 月の明細と予算などを、受け取ってある記録から出す。そろってから切り替えるので、前の月の数字が混ざらない。 */
 export async function load(month = store.month) {
@@ -62,6 +63,13 @@ export async function load(month = store.month) {
     loadChoices(),
   ]);
   Object.assign(store, { month, rows, budget, seen, today: today(), hour: new Date().getHours(), status: 'ready' });
+}
+
+/** 案内を見た印をつける。一度見たものは、もう自動では出さない。 */
+export function markSeen(name) {
+  if (store.seen.includes(name)) return;
+  store.seen.push(name);
+  api.guides.see(name).catch((e) => console.warn('見た印を保存できませんでした', e)); // 次も出るだけなので、そのまま続ける
 }
 
 export const sum = (rows, type) =>

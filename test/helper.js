@@ -32,6 +32,7 @@ export function prepare() {
 
   beforeEach(async () => {
     await db.prepare('delete from users').run(); // ほかの表の分も、一緒に消える
+    await db.prepare('delete from suggestions').run(); // 使う人とつながっていないので、別に消す
     env = { DB: db, ADMIN_CODE };
     setToday('2026-12-22');
     for (const [id, name] of [['taro', '太郎'], ['hanako', '花子']]) {

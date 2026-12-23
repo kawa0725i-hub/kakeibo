@@ -68,6 +68,13 @@ export function createApi(request, keep) {
       await request('POST', '/logout');
       await book.leave();
     },
+    /** 目安箱。書くのはだれでも、読むのと消すのは管理者だけ。 */
+    suggestions: {
+      send: (message) => request('POST', '/suggestions', { message }),
+      /** id、day、message の並び。 */
+      list: () => request('GET', '/admin/suggestions'),
+      remove: (id) => request('DELETE', `/admin/suggestions/${id}`),
+    },
     /** 使う人の管理。管理者だけが使える。 */
     users: {
       list: () => request('GET', '/admin/users'),

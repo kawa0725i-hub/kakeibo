@@ -7,6 +7,7 @@ import { runNightly } from './nightly.js';
 import { pushRoutes } from './push.js';
 import { findRoute } from './router.js';
 import { findCurrentUser, renewSession } from './sessions.js';
+import { suggestionAdminRoutes, suggestionRoutes } from './suggestions.js';
 import { adminRoutes } from './users.js';
 
 /** ログインしていなくても使える。 */
@@ -51,9 +52,9 @@ async function answer(request, env, ctx) {
   if (url.pathname === '/api/me') return renewSession(context, user);
   // 誰のデータかは、必ずログインから決める。画面から送られた値は使わない
   Object.assign(context, { userId: user.id, tokenHash: user.tokenHash, later: (work) => ctx.waitUntil(work) });
-  if (!url.pathname.startsWith('/api/admin/')) return run([...bookRoutes, ...accountRoutes, ...pushRoutes]);
+  if (!url.pathname.startsWith('/api/admin/')) return run([...bookRoutes, ...accountRoutes, ...pushRoutes, ...suggestionRoutes]);
   if (!user.admin) throw new AppError(403, '管理者だけが使えます');
-  return run(adminRoutes);
+  return run([...adminRoutes, ...suggestionAdminRoutes]);
 }
 
 /** 返すものがなければ204。お金の記録なので、途中のどこにも残させない。 */

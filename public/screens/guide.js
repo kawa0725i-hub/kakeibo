@@ -1,7 +1,6 @@
 // 使い方の案内。1手順ずつ、絵と短い文で見せる
-import { api } from '../api.js';
 import { isAndroid } from '../device-kind.js';
-import { back, go, store } from '../store.js';
+import { back, go, markSeen, store } from '../store.js';
 import { GuideArt } from './guide-art.js';
 
 /** 手順は [絵の名前, すること, 補足] の並び。iPhoneとAndroidで違うものは、iphone と android に分ける。 */
@@ -77,9 +76,7 @@ const Steps = {
     },
   },
   mounted() {
-    if (store.seen.includes(this.name)) return;
-    store.seen.push(this.name);
-    api.guides.see(this.name).catch((e) => console.warn('見た印を保存できませんでした', e)); // 次も出るだけなので、そのまま続ける
+    markSeen(this.name);
   },
   methods: {
     leave() {
@@ -109,11 +106,19 @@ const Steps = {
 export const Guide = {
   components: { Steps },
   setup: () => ({ go, guides, store, has: (name) => Object.hasOwn(guides, name ?? '') }),
+  methods: {
+    startTour() {
+      go('home');
+      store.touring = true;
+    },
+  },
   template: `
     <steps v-if="has(store.params.name)" :key="store.params.name" :name="store.params.name"/>
     <template v-else>
       <page-head title="使い方の案内" back="settings"/>
-      <ul class="card links"><li v-for="(g, name) in guides" :key="name"><button @click="go('guide', { name })">
-        <pic :name="g.pic" :tone="g.tone"/><span>{{ g.title }}</span><icon name="right"/></button></li></ul>
+      <ul class="card links">
+        <li><button @click="startTour"><pic name="star" tone="4"/><span>はじめての説明</span><icon name="right"/></button></li>
+        <li v-for="(g, name) in guides" :key="name"><button @click="go('guide', { name })"><pic :name="g.pic" :tone="g.tone"/><span>{{ g.title }}</span><icon name="right"/></button></li>
+      </ul>
     </template>`,
 };

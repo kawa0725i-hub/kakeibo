@@ -13,6 +13,7 @@ export const Settings = {
     form: useForm(),
     loader: useLoad(() => null, () => Promise.all([
       api.budget(monthOf(store.today)), api.fixedCosts.list(), api.subscriptions.list(),
+      store.me.admin ? api.suggestions.list() : [],
     ])),
   }),
   methods: {
@@ -27,7 +28,7 @@ export const Settings = {
   },
   computed: {
     groups() {
-      const [budget, fixedCosts, subscriptions] = this.loader.data ?? [];
+      const [budget, fixedCosts, subscriptions, suggestions] = this.loader.data ?? [];
       return [
         { name: 'お金', links: [
           { screen: 'budget', name: '予算', note: budget && yen(budget), pic: 'coin', tone: 4 },
@@ -44,6 +45,7 @@ export const Settings = {
           { screen: 'phrase', name: '合言葉', pic: 'letter', tone: 4 },
           { screen: 'backup', name: '書き出しとバックアップ', pic: 'box', tone: 3 },
           { screen: 'guide', name: '使い方の案内', pic: 'book', tone: 6 },
+          { screen: 'suggestions', name: '目安箱', note: suggestions?.length ? `${suggestions.length}件` : '', pic: 'message-box', tone: 4 },
           ...(store.me.admin ? [{ screen: 'users', name: '使う人の管理', pic: 'heart', tone: 5 }] : []),
         ] },
       ];
