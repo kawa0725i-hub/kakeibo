@@ -28,15 +28,16 @@ export async function findCurrentUser({ request, db }) {
   const token = readCookie(request);
   if (!token) return null;
   const user = await db.prepare(`
-    select u.id, u.name, u.admin, a.login_id as loginId, s.expires_at as expiresAt
+    select u.id, u.name, u.admin, a.login_id as loginId, s.expires_at as expiresAt, s.token_hash as tokenHash,
+      exists (select 1 from push_targets p where p.token_hash = s.token_hash) as push
     from sessions s join users u on u.id = s.user_id join accounts a on a.user_id = u.id
     where s.token_hash = ? and s.expires_at > ? and u.status = 'ACTIVE'`)
     .bind(await hash(token), new Date().toISOString()).first();
-  return user && { ...user, admin: Boolean(user.admin) };
+  return user && { ...user, admin: Boolean(user.admin), push: Boolean(user.push) };
 }
 
 /** アプリを開くたびに呼ばれる。使い続けている間は、ログインし直さなくてよいように期限をのばす。 */
-export async function renewSession({ request, db }, { name, admin, loginId, expiresAt }) {
+export async function renewSession({ request, db }, { name, admin, loginId, push, expiresAt }) {
   const headers = { 'Cache-Control': 'no-store' };
   if (expiresAt < daysLater(SESSION_DAYS - RENEW_DAYS)) {
     const token = readCookie(request);
@@ -44,5 +45,5 @@ export async function renewSession({ request, db }, { name, admin, loginId, expi
       .bind(daysLater(SESSION_DAYS), await hash(token)).run();
     headers['Set-Cookie'] = setCookie(token);
   }
-  return Response.json({ name, admin, loginId }, { headers });
+  return Response.json({ name, admin, loginId, push }, { headers });
 }

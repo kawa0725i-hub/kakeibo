@@ -2,6 +2,7 @@ import { api } from '../api.js';
 import { useForm, useLoad } from '../composables.js';
 import { monthOf, yen } from '../format.js';
 import { stopAutoLogin } from '../passwords.js';
+import { forgetTarget } from '../push.js';
 import { go, store } from '../store.js';
 
 export const Settings = {
@@ -18,6 +19,7 @@ export const Settings = {
     logout() {
       this.form.run(async () => {
         await api.logout();
+        await forgetTarget();
         await stopAutoLogin();
         location.replace('/');
       });
@@ -38,6 +40,7 @@ export const Settings = {
           { screen: 'payments', name: '支払い方法', pic: 'card', tone: 4 },
         ] },
         { name: 'アプリ', links: [
+          { screen: 'notice', name: '通知', note: store.me.push ? 'オン' : 'オフ', pic: 'bell', tone: 1 },
           { screen: 'phrase', name: '合言葉', pic: 'letter', tone: 4 },
           { screen: 'backup', name: '書き出しとバックアップ', pic: 'box', tone: 3 },
           ...(store.me.admin ? [{ screen: 'users', name: '使う人の管理', pic: 'heart', tone: 5 }] : []),

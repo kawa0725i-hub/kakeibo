@@ -59,7 +59,10 @@ export function loginAs(userId) {
   cookie = userId && `__Host-session=${userId}`;
 }
 
-export const send = (path, init = {}) => worker.fetch(new Request(ORIGIN + path, { redirect: 'manual', ...init }), env);
+export const send = (path, init = {}) => worker.fetch(new Request(ORIGIN + path, { redirect: 'manual', ...init }), env, { waitUntil: (work) => void later.push(work) });
+
+/** 返事をした後に続ける処理。 */
+export const later = [];
 
 export const nightly = () => worker.scheduled({}, env);
 

@@ -38,7 +38,7 @@ test('招待コードでIDとパスワードを決めると、自分の家計簿
   deepEqual(await phone.checkInvite(code), { name: '次郎', account: null });
   await phone.join({ code, id: 'Jiro', password: PASSWORD });
   equal(await phone.open(), 'new');
-  deepEqual(await phone.me(), { name: '次郎', admin: false, loginId: 'jiro' });
+  deepEqual(await phone.me(), { name: '次郎', admin: false, loginId: 'jiro', push: false });
   equal((await findUser('次郎')).joined, true);
   await phone.phraseKept();
   await addExpense(phone, '2026-12-01', 500, '食費', '見本');
@@ -195,7 +195,7 @@ test('管理者は、設定に入れたコードで始める。初めてのと�
   const phone = newPhone();
   deepEqual(await phone.checkInvite(ADMIN_CODE.toUpperCase()), { name: '管理者', account: null });
   await phone.join({ code: ADMIN_CODE, id: 'watashi', password: PASSWORD });
-  deepEqual(await phone.me(), { name: '管理者', admin: true, loginId: 'watashi' });
+  deepEqual(await phone.me(), { name: '管理者', admin: true, loginId: 'watashi', push: false });
   equal((await phone.users.list()).length, 1);
   const { account } = await newPhone().checkInvite(ADMIN_CODE);
   equal(account.id, 'watashi');

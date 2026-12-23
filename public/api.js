@@ -6,6 +6,7 @@ import { categories, payments } from './book/choices.js';
 import { commute } from './book/commute.js';
 import { csvOf } from './book/csv.js';
 import { AppError } from './book/errors.js';
+import { makeNotice, noticeOf } from './book/notice.js';
 import { fixedCosts, subscriptions } from './book/recurring.js';
 import { services } from './book/services.js';
 import { budgetOf, monthSummary, saveBudget, yearSummary } from './book/totals.js';
@@ -51,7 +52,7 @@ export function createApi(request, keep) {
   });
 
   return {
-    /** ログインしている人の name、loginId、admin。 */
+    /** ログインしている人の name、loginId、admin と、この機械に通知を送るか（push）。 */
     me: () => request('GET', '/me'),
     login: enter(login),
     /** 招待コードを確かめる。返りは name と account。account は、もう始めている人のときだけ。 */
@@ -80,6 +81,19 @@ export function createApi(request, keep) {
     open: () => book.open(),
     phrase: () => book.phrase(),
     phraseKept: () => book.change(({ settings }) => void (settings.phraseKept = true)),
+
+    /** 毎晩の通知。 */
+    push: {
+      key: () => request('GET', '/push'),
+      on: (endpoint) => request('POST', '/push', { endpoint }),
+      off: () => request('DELETE', '/push'),
+      /** この機械に、seconds 秒後に送ってもらう。 */
+      test: (seconds) => request('POST', '/push/test', { seconds }),
+      /** 今送るとしたら出る文 { title, lines }。 */
+      sample: read(noticeOf),
+      /** 通知を出すときに呼ぶ。日が来た固定費なども記録する。 */
+      make: change(makeNotice),
+    },
 
     categories: collection(categories),
     payments: collection(payments),
@@ -119,4 +133,5 @@ export function createApi(request, keep) {
 /** 画面の入力欄とつながったままにならないよう、写しにする。 */
 const plain = (input) => (input === undefined ? undefined : JSON.parse(JSON.stringify(input)));
 
-export const api = createApi(request, device);
+export const newApi = () => createApi(request, device);
+export const api = newApi();

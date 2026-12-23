@@ -18,7 +18,7 @@ https://dash.cloudflare.com/sign-up で登録する。Google のアカウント�
 |---|---|
 | Project name | `kakeibo` |
 | Build command | 空のまま |
-| Deploy command | `npm run deploy` |
+| Deploy command | 最初の1回だけ `npx wrangler deploy && npm run deploy`。データベースができた後は `npm run deploy` |
 | Enable Preview builds | 切る |
 | Protect with Cloudflare Access | 切ったまま。入れると友達が入れなくなる |
 | Advanced settings の API token | 「Create new token」のまま。名前は `kakeibo-build` |
@@ -54,6 +54,8 @@ https://dash.cloudflare.com/sign-up で登録する。Google のアカウント�
 ## 新しくするとき
 
 GitHub の main に送ると、数分で本番も新しくなる。**送る前に、必ずテストを通す。** データベースの表を変えるときは、`migrations` に次の番号のファイルを足す。もう動かしたファイル（`0001` など）は、直しても本番に届かない。
+
+表を先に足してから、プログラムを入れ替える。前のプログラムが動いている間に足すので、使っている表を消したり名前を変えたりしない。表のところで失敗したら、前のアプリがそのまま動く。
 
 ## 困ったとき
 

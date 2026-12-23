@@ -2,6 +2,7 @@
 import { reactive } from './vendor/vue-3.5.48.js';
 import { api } from './api.js';
 import { lastDay, monthOf, today } from './format.js';
+import { keepOn } from './push.js';
 
 export const store = reactive({
   me: null, // ログインしている人
@@ -40,7 +41,8 @@ export async function open() {
     const state = await api.open();
     if (state === 'ready') await load();
     else if (state === 'new') Object.assign(store, { status: 'new', form: null });
-    else askLogin();
+    else return askLogin();
+    keepOn(store.me).catch((e) => console.warn('通知をオンにし直せませんでした', e)); // なくても家計簿は使える
   } catch (e) {
     if (e.status === 401) askLogin();
     else Object.assign(store, { status: 'error', message: e.message });

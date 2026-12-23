@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "wrangler d1 migrations apply kakeibo --local && wrangler dev --var ADMIN_CODE:renshuu-renshuu-renshuu",
     "test": "node --test \"test/*.test.js\"",
-    "deploy": "wrangler deploy && wrangler d1 migrations apply kakeibo --remote"
+    "deploy": "wrangler d1 migrations apply kakeibo --remote && wrangler deploy"
   },
   "devDependencies": {
     "wrangler": "4.176.2"

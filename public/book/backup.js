@@ -13,7 +13,7 @@ const VERSION = 2; // 1 は、サーバーで計算していたころの形
 
 /** ファイルの中身を返し、保存した日を覚えておく。 */
 export function makeBackup(book) {
-  const { lastBackup, phraseKept, ...settings } = book.settings;
+  const { lastBackup, phraseKept, announced, ...settings } = book.settings;
   book.settings.lastBackup = today();
   return {
     app: APP, version: VERSION, savedOn: today(), settings,
@@ -30,8 +30,8 @@ export function restore(book, backup) {
   const { settings, transactions } = check(backup);
   for (const month of [...book.months(), ...transactions.map((t) => monthOf(t.date))]) book.replace(month, []);
   for (const t of transactions) book.month(monthOf(t.date)).push(t);
-  const { lastBackup, phraseKept } = book.settings;
-  book.replace('settings', { ...settings, lastBackup, phraseKept });
+  const { lastBackup, phraseKept, announced = null } = book.settings;
+  book.replace('settings', { ...settings, lastBackup, phraseKept, announced });
   recordDue(book);
 }
 

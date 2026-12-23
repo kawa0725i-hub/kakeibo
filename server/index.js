@@ -4,6 +4,7 @@ import { accountRoutes, joinRoutes } from './accounts.js';
 import { bookRoutes } from './book.js';
 import { login, logout } from './login.js';
 import { runNightly } from './nightly.js';
+import { pushRoutes } from './push.js';
 import { findRoute } from './router.js';
 import { findCurrentUser, renewSession } from './sessions.js';
 import { adminRoutes } from './users.js';
@@ -16,9 +17,9 @@ const openRoutes = [
 ];
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     try {
-      return toResponse(await answer(request, env));
+      return toResponse(await answer(request, env, ctx));
     } catch (e) {
       if (e instanceof AppError) return toResponse({ message: e.message, fields: e.fields }, e.status);
       console.error(e); // 記録は暗号のまま届くので、中身がここに出ることはない
@@ -31,7 +32,7 @@ export default {
   },
 };
 
-async function answer(request, env) {
+async function answer(request, env, ctx) {
   const url = new URL(request.url);
   // ほかのサイトから、勝手に書き込ませない
   if (request.method !== 'GET' && request.headers.get('Origin') !== url.origin) {
@@ -49,8 +50,8 @@ async function answer(request, env) {
   if (!user) throw new AppError(401, 'ログインしてください');
   if (url.pathname === '/api/me') return renewSession(context, user);
   // 誰のデータかは、必ずログインから決める。画面から送られた値は使わない
-  context.userId = user.id;
-  if (!url.pathname.startsWith('/api/admin/')) return run([...bookRoutes, ...accountRoutes]);
+  Object.assign(context, { userId: user.id, tokenHash: user.tokenHash, later: (work) => ctx.waitUntil(work) });
+  if (!url.pathname.startsWith('/api/admin/')) return run([...bookRoutes, ...accountRoutes, ...pushRoutes]);
   if (!user.admin) throw new AppError(403, '管理者だけが使えます');
   return run(adminRoutes);
 }

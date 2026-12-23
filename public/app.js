@@ -13,6 +13,7 @@ import { Home } from './screens/home.js';
 import { Join } from './screens/join.js';
 import { Login } from './screens/login.js';
 import { Month } from './screens/month.js';
+import { Notice } from './screens/notice.js';
 import { NewPhrase, ShowPhrase } from './screens/phrase.js';
 import { Search } from './screens/search.js';
 import { Services } from './screens/services.js';
@@ -38,6 +39,7 @@ const screens = {
   categories: { view: Categories, tab: 'settings' },
   payments: { view: Payments, tab: 'settings' },
   backup: { view: Backup, tab: 'settings' },
+  notice: { view: Notice, tab: 'settings' },
   phrase: { view: ShowPhrase, tab: 'settings' },
   users: { view: Users, tab: 'settings' },
 };

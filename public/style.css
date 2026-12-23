@@ -268,6 +268,12 @@ main {
 .words { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
 .words li { padding: 12px 8px; border-radius: 16px; background: var(--page); text-align: center; font-size: 1.25rem; font-weight: 800; }
 .words small { margin-right: 6px; color: var(--muted); font-size: .875rem; }
+.sample { display: flex; gap: 12px; }
+.sample img { border-radius: 10px; }
+.sample p { display: grid; gap: 2px; min-width: 0; margin: 0; }
+.sample span { font-size: .9375rem; }
+.steps { display: grid; gap: 10px; margin: 0; padding-left: 1.4em; }
+.steps li + li { border: 0; }
 .password { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; }
 .user { display: grid; gap: 12px; }
 
