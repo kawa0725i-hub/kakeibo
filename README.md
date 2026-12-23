@@ -16,6 +16,10 @@
 |:---:|:---:|:---:|:---:|
 | <img src="docs/images/home.png" alt="ホームの画面。晃の顔、使ったお金、残りの予算、カレンダーが出ている" width="200"> | <img src="docs/images/receipt.png" alt="読み取りの確認の画面。レシートの画像の下に、金額と日付が入っている" width="200"> | <img src="docs/images/graph.png" alt="年間のグラフの画面。1月から12月までの出金が棒で並んでいる" width="200"> | <img src="docs/images/category.png" alt="カテゴリ別の画面。食費や交際費ごとの金額と、先月との差が出ている" width="200"> |
 
+| はじめての説明 | PayPayの取り込み | 月ごとの予算 | ニュース |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/images/tour.png" alt="はじめての説明の画面。登録のボタンだけが光り、晃が使い方を教えている" width="200"> | <img src="docs/images/paypay.png" alt="PayPayの取り込みの画面。スクショから読み取った取引が並んでいる" width="200"> | <img src="docs/images/budget.png" alt="予算の画面。1月だけ金額を変えている" width="200"> | <img src="docs/images/news.png" alt="ニュースの画面。新しくなったところが並んでいる" width="200"> |
+
 金額やお店は、全部作り物。
 
 ## できること
@@ -46,15 +50,17 @@
 
 ## これから作るもの
 
-上から順に作る予定。順番は変わることがある。
+家計簿で作ると決めていたものは、2026-12-23 に全部できた。次は、暮らしの通知を足す。
 
-### 1. 家計簿の残り
+### 家計簿で、まだ確かめていないこと
 
-- [ ] 本物のレシートと、iPhoneの実物での確かめ
+- [ ] Android の実物で使えるか
+- [ ] 本物のPDFの領収書を読めるか
+- [ ] 本物のレシートで、どこをよくまちがえるか
 
-### 2. 暮らしの通知
+### 暮らしの通知
 
-家計簿が完全に動くようになってから足す。前の日の夜に、まとめて知らせる。
+前の日の夜に、まとめて知らせる。
 
 | 種別 | 登録する内容 | 条件の例 |
 |---|---|---|
@@ -113,7 +119,7 @@ flowchart LR
 | 保存 | Cloudflare D1。SQLite と同じ書き方のデータベース | `migrations` |
 | 自動のテスト | Node.js のテスト機能 | `test` |
 
-GitHub の main に送ると、Cloudflare が数分で本番も入れ替える。
+直したものはプルリクエストで送る。main にマージすると、Cloudflare が数分で本番も入れ替える。
 
 前は Java（Spring Boot）で作っていた。家のPCをつけっぱなしにしなくて済むように、2026-12-22 に Cloudflare に移した。Java のプログラムは、git の履歴（`303024a`）に残っている。
 
@@ -152,11 +158,12 @@ gh repo clone kawa0725i-hub/kakeibo
 
 ```
 git config --global user.name "名前"
-git config --global user.email "メールアドレス"
+git config --global user.email "GitHubの隠し用のアドレス"
 git config --global init.defaultBranch main
 ```
 
-- 本番は GitHub に送るだけで動くので、PCにほかのものを入れなくてよい
+- 隠し用のアドレスは、[GitHubのメールの設定](https://github.com/settings/emails)に出ている `○○@users.noreply.github.com`。自分のアドレスを入れると、コミットの記録に残る
+- 本番は GitHub のマージだけで動くので、PCにほかのものを入れなくてよい
 - `setup.ps1` と `school` フォルダは、Java と AWS の道具を入れるためのもの。今のアプリでは使わない
 
 </details>
@@ -187,20 +194,25 @@ npm test
 <details>
 <summary><b>普段の作業</b></summary>
 
-始める前
+始める前。新しいものを受け取って、作業用の枝を作る
 
 ```
+git switch main
 git pull
+git switch -c 枝の名前
 ```
 
-終わったら。main に送ると、本番も入れ替わる
+終わったら。テストを通してから送り、プルリクエストを作る
 
 ```
-git status
+npm test
 git add .
 git commit -m "何をしたか"
-git push
+git push -u origin HEAD
+gh pr create --web
 ```
+
+GitHub の画面でマージすると、本番も入れ替わる。main には直接送らない。
 
 </details>
 
