@@ -85,6 +85,34 @@ test('予算は決めた月から先に使われ、変えても前の月は変�
     [null, 100000, 100000, 80000, 80000]);
 });
 
+test('その月だけの予算は、次の月に元へ戻る。後から「ずっと」を変えても、先に決めた月は残る', async () => {
+  const api = await newBook();
+  const plan = async () => (await api.budgetPlan('2026-12', 5)).map((x) => [x.amount, x.kind]);
+  await api.saveBudget('2027-01', 100000, true);
+  deepEqual(await plan(), [[null, null], [100000, 'once'], [null, null], [null, null], [null, null]]);
+  await api.saveBudget('2026-12', 60000);
+  await api.saveBudget('2027-03', 80000);
+  deepEqual(await plan(), [[60000, 'from'], [100000, 'once'], [60000, null], [80000, 'from'], [80000, null]]);
+  await api.saveBudget('2026-12', 70000, true);
+  equal(await api.budget('2026-12'), 70000);
+  equal(await api.budget('2027-02'), 60000);
+  await api.saveBudget('2026-12', 65000);
+  deepEqual(await plan(), [[65000, 'from'], [100000, 'once'], [65000, null], [80000, 'from'], [80000, null]], '「ずっと」を選んだら、「その月だけ」はやめる');
+  equal((await errorOf(api.saveBudget('2027-01', 0, true))).fields.amount, '金額は1円以上にしてください');
+  equal(await api.budget('2027-01'), 100000);
+});
+
+test('決めた月の予算をやめると、前の月からの続きに戻る', async () => {
+  const api = await newBook();
+  await api.saveBudget('2026-12', 60000);
+  await api.saveBudget('2027-01', 80000);
+  await api.saveBudget('2027-01', 100000, true);
+  await api.removeBudget('2027-01');
+  equal(await api.budget('2027-01'), 80000);
+  await api.removeBudget('2027-01');
+  deepEqual([await api.budget('2027-01'), await api.budget('2027-02')], [60000, 60000]);
+});
+
 test('予算に、0円、空、ない月は使えない', async () => {
   const api = await newBook();
   equal((await errorOf(api.saveBudget('2026-12', 0))).fields.amount, '金額は1円以上にしてください');

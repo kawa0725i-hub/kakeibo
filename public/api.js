@@ -6,12 +6,13 @@ import { categories, payments } from './book/choices.js';
 import { commute } from './book/commute.js';
 import { csvOf } from './book/csv.js';
 import { AppError } from './book/errors.js';
+import { readNews, unreadNews } from './book/news.js';
 import { makeNotice, noticeOf } from './book/notice.js';
 import { addPaypay, paypayNotice, planPaypay } from './book/paypay.js';
 import { findTwins, hintFor } from './book/receipts.js';
 import { fixedCosts, subscriptions } from './book/recurring.js';
 import { services } from './book/services.js';
-import { budgetOf, monthSummary, saveBudget, yearSummary } from './book/totals.js';
+import { budgetOf, budgetPlan, monthSummary, removeBudget, saveBudget, yearSummary } from './book/totals.js';
 import { addTransaction, listTransactions, removeTransaction, transactionsIn, updateTransaction } from './book/transactions.js';
 import { device } from './device.js';
 
@@ -113,6 +114,14 @@ export function createApi(request, keep) {
       see: (name) => book.change(({ settings }) => void (settings.seen = [...new Set([...settings.seen ?? [], name])])),
     },
 
+    /** アプリの新しくなったところ。 */
+    news: {
+      /** まだ読んでいないものの id。 */
+      unread: () => book.read(unreadNews),
+      /** 全部読んだことにする。 */
+      read: () => book.change(readNews),
+    },
+
     /** 毎晩の通知。 */
     push: {
       key: () => request('GET', '/push'),
@@ -150,8 +159,11 @@ export function createApi(request, keep) {
     remove: change(removeTransaction),
     /** まだ決めていなければ null。 */
     budget: read(budgetOf),
-    /** その月からの予算を決める。前の月の予算は変わらない。 */
-    saveBudget: (month, amount) => book.change(saveBudget, { month, amount }),
+    /** from から count か月分の { month, amount, kind }。 */
+    budgetPlan: (from, count) => book.read(budgetPlan, { from, count }),
+    /** その月からずっとの予算を決める。once なら、その月だけ。 */
+    saveBudget: (month, amount, once = false) => book.change(saveBudget, { month, amount, once }),
+    removeBudget: change(removeBudget),
     yearSummary: read(yearSummary),
     monthSummary: read(monthSummary),
     csv: async (from, to) => new Blob([await book.read(csvOf, { from, to })], { type: 'text/csv;charset=utf-8' }),

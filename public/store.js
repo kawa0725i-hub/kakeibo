@@ -17,9 +17,11 @@ export const store = reactive({
   payments: [],
   commute: null, // 会社までの交通費。使わない人は null
   seen: [], // 見た案内
+  unreadNews: [], // まだ読んでいないニュースの id
   status: 'loading', // loading / ready / error / login（ログインの前） / new（合言葉を見せる）
   message: '',
   touring: false, // 初めての人への説明を出しているとき
+  newsOpen: false, // ニュースを自動で出しているとき
   adding: false, // 登録のしかたを選んでいるとき
   form: null, // 登録・編集を開いているとき { transaction, draft }。draft はレシートを読み取った内容
   toast: '',
@@ -52,17 +54,18 @@ export async function open() {
   }
 }
 
-const askLogin = () => Object.assign(store, { me: null, status: 'login', form: null, adding: false, touring: false });
+const askLogin = () => Object.assign(store, { me: null, status: 'login', form: null, adding: false, touring: false, newsOpen: false });
 
 /** 月の明細と予算などを、受け取ってある記録から出す。そろってから切り替えるので、前の月の数字が混ざらない。 */
 export async function load(month = store.month) {
-  const [rows, budget, seen] = await Promise.all([
+  const [rows, budget, seen, unreadNews] = await Promise.all([
     api.transactions(`${month}-01`, lastDay(month)),
     api.budget(month),
     api.guides.seen(),
+    api.news.unread(),
     loadChoices(),
   ]);
-  Object.assign(store, { month, rows, budget, seen, today: today(), hour: new Date().getHours(), status: 'ready' });
+  Object.assign(store, { month, rows, budget, seen, unreadNews, today: today(), hour: new Date().getHours(), status: 'ready' });
 }
 
 /** 案内を見た印をつける。一度見たものは、もう自動では出さない。 */
@@ -70,6 +73,12 @@ export function markSeen(name) {
   if (store.seen.includes(name)) return;
   store.seen.push(name);
   api.guides.see(name).catch((e) => console.warn('見た印を保存できませんでした', e)); // 次も出るだけなので、そのまま続ける
+}
+
+/** ニュースを全部読んだことにする。 */
+export function readNews() {
+  store.unreadNews = [];
+  api.news.read().catch((e) => console.warn('ニュースを読んだ印を保存できませんでした', e)); // 次も出るだけなので、そのまま続ける
 }
 
 export const sum = (rows, type) =>

@@ -1,4 +1,5 @@
 // 初めて使う人に用意する、カテゴリ、支払い方法、サービスの一覧
+import { latestNews } from './news.js';
 
 // [名前, 画面にある絵の名前]
 const EXPENSE = [
@@ -42,7 +43,8 @@ export function firstSettings() {
   return {
     categories: [...categories('EXPENSE', EXPENSE), ...categories('INCOME', INCOME)],
     payments: PAYMENTS.map(([name, kind]) => ({ id: id(), kind, name, hidden: false })),
-    budgets: {}, // 月 → 金額。決めた月だけ
+    budgets: {}, // その月から続く予算。月 → 金額で、決めた月だけ
+    oneTimeBudgets: {}, // その月だけの予算。月 → 金額
     fixedCosts: [],
     subscriptions: [],
     services: Object.entries(SERVICES).map(([name, plans]) => ({ id: id(), name, plans })),
@@ -51,6 +53,7 @@ export function firstSettings() {
     phraseKept: false, // 合言葉をメモしたか
     paypay: { notice: true, skipped: [] }, // 月末に取り込みを知らせるか、入れないと決めた取引
     seen: [], // 見た案内
+    newsRead: latestNews(), // どこまでニュースを読んだか
     announced: null, // 予算の80%と100%を知らせた日 { month, worry, over }
   };
 }

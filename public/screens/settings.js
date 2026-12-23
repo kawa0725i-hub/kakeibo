@@ -41,6 +41,7 @@ export const Settings = {
           { screen: 'payments', name: '支払い方法', pic: 'card', tone: 4 },
         ] },
         { name: 'アプリ', links: [
+          { screen: 'news', name: 'ニュース', note: store.unreadNews.length ? '新しい' : '', isNew: store.unreadNews.length > 0, pic: 'news', tone: 6 },
           { screen: 'notice', name: '通知', note: store.me.push ? 'オン' : 'オフ', pic: 'bell', tone: 1 },
           { screen: 'phrase', name: '合言葉', pic: 'letter', tone: 4 },
           { screen: 'backup', name: '書き出しとバックアップ', pic: 'box', tone: 3 },
@@ -56,7 +57,7 @@ export const Settings = {
     <section v-for="g in groups" :key="g.name" class="group"><h3>{{ g.name }}</h3>
       <ul class="card links">
         <li v-for="x in g.links" :key="x.screen"><button @click="go(x.screen)">
-          <pic :name="x.pic" :tone="x.tone"/><span>{{ x.name }}</span><small>{{ x.note }}</small><icon name="right"/>
+          <pic :name="x.pic" :tone="x.tone"/><span>{{ x.name }}</span><small :class="{ new: x.isNew }">{{ x.note }}</small><icon name="right"/>
         </button></li>
       </ul>
     </section>

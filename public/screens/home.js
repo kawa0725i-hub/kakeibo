@@ -107,7 +107,7 @@ export const Home = {
         <div class="budget-bar"><i :style="{ width: Math.min(rate, 1) * 100 + '%' }"></i></div>
         <p><b>{{ left > 0 ? '残り予算 ' + yen(left) : '予算に達しました' }}</b><span>{{ yen(store.budget) }}の{{ Math.floor(rate * 100) }}%</span></p>
       </div>
-      <button v-else class="secondary" @click="go('budget')">予算を決める</button>
+      <button v-else class="secondary" @click="go('budget', { month: store.month })">予算を決める</button>
       <p class="pair">
         <span>収入 <b class="income">{{ yen(income) }}</b></span>
         <span>差額 <b>{{ income > expense ? '+' : '' }}{{ yen(income - expense) }}</b></span>

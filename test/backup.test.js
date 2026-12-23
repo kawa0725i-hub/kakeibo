@@ -22,6 +22,7 @@ async function fillAll() {
   await api.remove(await addExpense(api, '2026-12-02', 1, '食費', '消した分'));
   await addExpense(api, '2026-11-02', 700, '食費', '前の月');
   await api.saveBudget('2026-12', 80000);
+  await api.saveBudget('2027-01', 120000, true);
   await api.fixedCosts.add({ name: '家賃', amount: 1, day: 31, categoryId: await category(api, '住居費') });
   await api.subscriptions.add({ items: [{ name: '見本動画', plan: '', price: 700, cycle: 'MONTHLY',
     nextDate: '2027-01-05', categoryId: await category(api, 'サブスク'), paymentMethodId: await payment(api, 'カード') }] });
@@ -38,6 +39,7 @@ test('バックアップから元に戻すと、保存したときと同じに�
 
   await api.categories.remove(await category(api, '保険'));
   await api.saveBudget('2026-12', 1);
+  await api.removeBudget('2027-01');
   await api.commute.remove();
   await addExpense(api, '2026-10-02', 900, '食費', '後から入れた分');
   await api.restore(backup);

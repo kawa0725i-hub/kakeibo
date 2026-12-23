@@ -6,17 +6,39 @@ import { money, validate } from './validate.js';
 
 const add = (rows) => rows.reduce((total, t) => total + t.amount, 0);
 
-/** その月に決めていなければ、それより前で一番新しいもの。一度も決めていなければ null。 */
+/** その月だけの予算。なければ、その月か、それより前から続いているもの。一度も決めていなければ null。 */
 export function budgetOf({ settings }, month) {
   if (!isMonth(month)) throw unreadable();
   const latest = Object.keys(settings.budgets).filter((m) => m <= month).sort().at(-1);
-  return latest ? settings.budgets[latest] : null;
+  return settings.oneTimeBudgets?.[month] ?? (latest ? settings.budgets[latest] : null);
 }
 
-/** その月からの予算を決める。前の月の予算は変わらない。 */
-export function saveBudget({ settings }, { month, amount }) {
+/** from から count か月分の予算。kind は、その月だけなら once、その月から変わるなら from、前の月と同じなら null。 */
+export function budgetPlan(book, { from, count }) {
+  const { budgets, oneTimeBudgets } = book.settings;
+  return Array.from({ length: count }, (_, i) => {
+    const month = addMonths(from, i);
+    return { month, amount: budgetOf(book, month), kind: oneTimeBudgets?.[month] ? 'once' : budgets[month] ? 'from' : null };
+  });
+}
+
+/** その月からの予算か、once ならその月だけの予算を決める。前の月と、もう決めてある先の月は変わらない。 */
+export function saveBudget({ settings }, { month, amount: value, once }) {
   if (!isMonth(month)) throw unreadable();
-  settings.budgets[month] = validate({ amount: money() }, { amount }).amount;
+  const { amount } = validate({ amount: money() }, { amount: value });
+  const oneTime = (settings.oneTimeBudgets ??= {}); // 前から使っている人の設定には、ない
+  if (once) {
+    oneTime[month] = amount;
+  } else {
+    settings.budgets[month] = amount;
+    delete oneTime[month];
+  }
+}
+
+/** その月に決めたことをやめて、前の月からの続きに戻す。 */
+export function removeBudget({ settings }, month) {
+  if (settings.oneTimeBudgets?.[month]) delete settings.oneTimeBudgets[month];
+  else delete settings.budgets[month];
 }
 
 export function yearSummary(book, year) {
