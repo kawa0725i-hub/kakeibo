@@ -1,6 +1,7 @@
 <p align="center"><img src="public/icon.svg" alt="がまぐち財布の晃（あきら）" width="112"></p>
 <h1 align="center">家計簿アプリ kakeibo</h1>
 <p align="center"><b>自堕落な僕でもお金の管理がしたい！</b></p>
+<p align="center"><a href="https://kakeibo.kawa0725i.workers.dev/?openExternalBrowser=1"><b>▶ 家計簿を開く</b></a></p>
 
 スマホで使う家計簿のWebアプリ。がまぐち財布の「晃（あきら）」が、お金の使いぐあいに合わせて顔と言葉を変えて教えてくれる。
 
