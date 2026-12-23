@@ -1,29 +1,18 @@
 // Cloudflare から呼ばれる入口。画面のファイルは public から直接出るので、ここには来ない
-import { backupRoutes } from './backup.js';
-import { budgetRoutes } from './budgets.js';
-import { choicesRoutes } from './choices.js';
-import { commuteRoutes } from './commute.js';
-import { csvRoutes } from './csv.js';
-import { HttpError, notFound, unreadable } from './errors.js';
-import { findCurrentUser, login, logout, renewSession } from './login.js';
+import { AppError, notFound, unreadable } from '../public/book/errors.js';
+import { accountRoutes, joinRoutes } from './accounts.js';
+import { bookRoutes } from './book.js';
+import { login, logout } from './login.js';
 import { runNightly } from './nightly.js';
-import { recurringRoutes } from './recurring.js';
 import { findRoute } from './router.js';
-import { serviceRoutes } from './services.js';
-import { summaryRoutes } from './summaries.js';
-import { transactionRoutes } from './transactions.js';
+import { findCurrentUser, renewSession } from './sessions.js';
 import { adminRoutes } from './users.js';
 
 /** ログインしていなくても使える。 */
 const openRoutes = [
   ['POST', '/api/login', login],
   ['POST', '/api/logout', logout],
-];
-
-/** ログインしている人だけが使える。 */
-const memberRoutes = [
-  ...transactionRoutes, ...budgetRoutes, ...choicesRoutes, ...summaryRoutes, ...recurringRoutes,
-  ...serviceRoutes, ...commuteRoutes, ...csvRoutes, ...backupRoutes,
+  ...joinRoutes,
 ];
 
 export default {
@@ -31,8 +20,8 @@ export default {
     try {
       return toResponse(await answer(request, env));
     } catch (e) {
-      if (e instanceof HttpError) return toResponse({ message: e.message, fields: e.fields }, e.status);
-      console.error(e); // 金額や店名は、エラーの文には入らない
+      if (e instanceof AppError) return toResponse({ message: e.message, fields: e.fields }, e.status);
+      console.error(e); // 記録は暗号のまま届くので、中身がここに出ることはない
       return toResponse({ message: 'うまくいきませんでした。もう一度試してください', fields: {} }, 500);
     }
   },
@@ -46,7 +35,7 @@ async function answer(request, env) {
   const url = new URL(request.url);
   // ほかのサイトから、勝手に書き込ませない
   if (request.method !== 'GET' && request.headers.get('Origin') !== url.origin) {
-    throw new HttpError(403, 'この画面からは送れません');
+    throw new AppError(403, 'この画面からは送れません');
   }
   const context = { request, env, url, query: url.searchParams, db: env.DB, body: () => request.json().catch(() => { throw unreadable(); }) };
   const run = (routes) => {
@@ -57,12 +46,12 @@ async function answer(request, env) {
   if (findRoute(openRoutes, request.method, url.pathname)) return run(openRoutes);
 
   const user = await findCurrentUser(context);
-  if (!user) throw new HttpError(401, 'ログインしてください');
+  if (!user) throw new AppError(401, 'ログインしてください');
   if (url.pathname === '/api/me') return renewSession(context, user);
   // 誰のデータかは、必ずログインから決める。画面から送られた値は使わない
   context.userId = user.id;
-  if (!url.pathname.startsWith('/api/admin/')) return run(memberRoutes);
-  if (!user.admin) throw new HttpError(403, '管理者だけが使えます');
+  if (!url.pathname.startsWith('/api/admin/')) return run([...bookRoutes, ...accountRoutes]);
+  if (!user.admin) throw new AppError(403, '管理者だけが使えます');
   return run(adminRoutes);
 }
 

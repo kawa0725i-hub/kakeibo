@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { useForm, useLoad } from '../composables.js';
 import { monthOf, yen } from '../format.js';
+import { stopAutoLogin } from '../passwords.js';
 import { go, store } from '../store.js';
 
 export const Settings = {
@@ -17,6 +18,7 @@ export const Settings = {
     logout() {
       this.form.run(async () => {
         await api.logout();
+        await stopAutoLogin();
         location.replace('/');
       });
     },
@@ -36,6 +38,7 @@ export const Settings = {
           { screen: 'payments', name: '支払い方法', pic: 'card', tone: 4 },
         ] },
         { name: 'アプリ', links: [
+          { screen: 'phrase', name: '合言葉', pic: 'letter', tone: 4 },
           { screen: 'backup', name: '書き出しとバックアップ', pic: 'box', tone: 3 },
           ...(store.me.admin ? [{ screen: 'users', name: '使う人の管理', pic: 'heart', tone: 5 }] : []),
         ] },
@@ -53,7 +56,7 @@ export const Settings = {
     </section>
     <section class="center">
       <p class="muted">{{ store.me.admin ? '管理者として' : store.me.name + 'さんで' }}ログイン中</p>
-      <confirm-button label="ログアウト" question="ログアウトしますか？もう一度使うには、新しいコードがいります。" yes="ログアウトする" :busy="form.busy" @yes="logout"/>
+      <confirm-button label="ログアウト" question="ログアウトしますか？もう一度使うときは、IDとパスワードを入れます。" yes="ログアウトする" :busy="form.busy" @yes="logout"/>
       <p v-if="form.message" class="form-message" role="alert">{{ form.message }}</p>
     </section>`,
 };

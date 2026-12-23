@@ -1,14 +1,18 @@
-// サーバーとのやりとり
+// 画面から使う窓口。記録はスマホの中で計算し、サーバーには暗号にしてあずける
+import { join, login, recover } from './book/account.js';
+import { makeBackup, restore } from './book/backup.js';
+import { Book } from './book/book.js';
+import { categories, payments } from './book/choices.js';
+import { commute } from './book/commute.js';
+import { csvOf } from './book/csv.js';
+import { AppError } from './book/errors.js';
+import { fixedCosts, subscriptions } from './book/recurring.js';
+import { services } from './book/services.js';
+import { budgetOf, monthSummary, saveBudget, yearSummary } from './book/totals.js';
+import { addTransaction, listTransactions, removeTransaction, transactionsIn, updateTransaction } from './book/transactions.js';
+import { device } from './device.js';
 
-/** サーバーがエラーを返したとき。fields は「項目の名前 → メッセージ」。status は、つながらなかったときはない。 */
-export class ApiError extends Error {
-  constructor(message, fields = {}, status) {
-    super(message);
-    Object.assign(this, { fields, status });
-  }
-}
-
-async function send(method, path, body) {
+async function request(method, path, body) {
   let response;
   try {
     response = await fetch('/api' + path, {
@@ -17,81 +21,102 @@ async function send(method, path, body) {
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError('サーバーにつながりません。少し待ってから、もう一度試してください');
+    throw new AppError(0, 'サーバーにつながりません。少し待ってから、もう一度試してください');
   }
-  if (!response.ok) {
-    const data = await response.json().catch(() => null);
-    throw new ApiError(data?.message ?? 'うまくいきませんでした。もう一度試してください', data?.fields, response.status);
+  const text = await response.text();
+  if (response.ok) return text ? JSON.parse(text) : null;
+  let answer;
+  try {
+    answer = JSON.parse(text);
+  } catch {
+    // Cloudflare が出すエラーの画面など
   }
-  return response;
+  throw new AppError(response.status, answer?.message ?? 'うまくいきませんでした。もう一度試してください', answer?.fields);
 }
 
-async function request(method, path, body) {
-  const text = await (await send(method, path, body)).text();
-  return text ? JSON.parse(text) : null;
+/** request と keep を入れ替えられるのは、テストのため。 */
+export function createApi(request, keep) {
+  const book = new Book(request, keep);
+  const read = (work) => (input) => book.read(work, input);
+  const change = (work) => (input) => book.change(work, plain(input));
+  const enter = (work) => (input) => book.enter((send) => work(send, input));
+
+  /** 一覧、追加、変更、削除がそろっているもの。 */
+  const collection = ({ list, add, update, remove, reorder }) => ({
+    list: read(list),
+    add: change(add),
+    update: (id, input) => book.change(update, plain({ id, input })),
+    remove: change(remove),
+    reorder: change(reorder),
+  });
+
+  return {
+    /** ログインしている人の name、loginId、admin。 */
+    me: () => request('GET', '/me'),
+    login: enter(login),
+    /** 招待コードを確かめる。返りは name と account。account は、もう始めている人のときだけ。 */
+    checkInvite: (code) => request('POST', '/invite', { code }),
+    /** IDとパスワードを決めて始める。 */
+    join: enter(join),
+    /** 合言葉で、パスワードを決め直す。 */
+    recover: enter(recover),
+    /** この機械から、鍵も消す。 */
+    async logout() {
+      await request('POST', '/logout');
+      await book.leave();
+    },
+    /** 使う人の管理。管理者だけが使える。 */
+    users: {
+      list: () => request('GET', '/admin/users'),
+      /** 人を足す。招待コードが返る。 */
+      add: (name) => request('POST', '/admin/users', { name }),
+      newCode: (id) => request('POST', `/admin/users/${id}/code`),
+      resume: (id) => request('POST', `/admin/users/${id}/resume`),
+      stop: (id) => request('POST', `/admin/users/${id}/stop`),
+      remove: (id) => request('DELETE', `/admin/users/${id}`),
+    },
+
+    /** 記録を受け取って使えるようにする。返りは ready、new（合言葉をまだメモしていない）、locked（ログインし直す）。 */
+    open: () => book.open(),
+    phrase: () => book.phrase(),
+    phraseKept: () => book.change(({ settings }) => void (settings.phraseKept = true)),
+
+    categories: collection(categories),
+    payments: collection(payments),
+    fixedCosts: collection(fixedCosts),
+    /** 追加だけは { items: [...] } で、まとめて渡す。 */
+    subscriptions: collection(subscriptions),
+    services: collection(services),
+    /** 会社までの交通費。決めていなければ get は null。 */
+    commute: {
+      get: read(commute.get),
+      save: change(commute.save),
+      remove: () => book.change(commute.remove),
+      addDay: change(commute.addDay),
+      removeDay: change(commute.removeDay),
+    },
+    transactions: (from, to) => book.read(listTransactions, { from, to }),
+    countTransactions: (from, to) => book.read((b, period) => transactionsIn(b, period).length, { from, to }),
+    /** 条件は type、categoryId、paymentMethodId、q。空のものは使わない。 */
+    search: (from, to, conditions) => book.read(listTransactions, { from, to, ...conditions }),
+    add: change(addTransaction),
+    /** before は変更する前の明細。日付を変えるときも、元の日付で探す。 */
+    update: (before, input) => book.change(updateTransaction, plain({ before, input })),
+    remove: change(removeTransaction),
+    /** まだ決めていなければ null。 */
+    budget: read(budgetOf),
+    /** その月からの予算を決める。前の月の予算は変わらない。 */
+    saveBudget: (month, amount) => book.change(saveBudget, { month, amount }),
+    yearSummary: read(yearSummary),
+    monthSummary: read(monthSummary),
+    csv: async (from, to) => new Blob([await book.read(csvOf, { from, to })], { type: 'text/csv;charset=utf-8' }),
+    backup: () => book.change(makeBackup),
+    lastBackup: () => book.read(({ settings }) => settings.lastBackup),
+    restore: change(restore),
+  };
 }
 
-/** ファイルとして受け取る。 */
-const download = async (path) => (await send('GET', path)).blob();
+/** 画面の入力欄とつながったままにならないよう、写しにする。 */
+const plain = (input) => (input === undefined ? undefined : JSON.parse(JSON.stringify(input)));
 
-/** 一覧、追加、変更、削除がそろっているもの。 */
-const collection = (path) => ({
-  list: () => request('GET', path),
-  add: (input) => request('POST', path, input),
-  update: (id, input) => request('PUT', `${path}/${encodeURIComponent(id)}`, input),
-  remove: (id) => request('DELETE', `${path}/${encodeURIComponent(id)}`),
-  reorder: (ids) => request('PUT', `${path}/order`, ids),
-});
-
-const path = (t) => `/transactions/${t.date}/${encodeURIComponent(t.id)}`;
-
-export const api = {
-  /** ログインしている人の name と admin。 */
-  me: () => request('GET', '/me'),
-  login: (code) => request('POST', '/login', { code }),
-  logout: () => request('POST', '/logout'),
-  /** 使う人の管理。管理者だけが使える。 */
-  users: {
-    list: () => request('GET', '/admin/users'),
-    /** 人を足す。招待コードが返る。 */
-    add: (name) => request('POST', '/admin/users', { name }),
-    newCode: (id) => request('POST', `/admin/users/${id}/code`),
-    stop: (id) => request('POST', `/admin/users/${id}/stop`),
-    remove: (id) => request('DELETE', `/admin/users/${id}`),
-  },
-  categories: collection('/categories'),
-  payments: collection('/payment-methods'),
-  fixedCosts: collection('/fixed-costs'),
-  /** 追加だけは { items: [...] } で、まとめて送る。 */
-  subscriptions: collection('/subscriptions'),
-  services: collection('/services'),
-  /** 会社までの交通費。決めていなければ get は null。 */
-  commute: {
-    get: () => request('GET', '/commute'),
-    save: (input) => request('PUT', '/commute', input),
-    remove: () => request('DELETE', '/commute'),
-    addDay: (date) => request('PUT', `/commute/days/${date}`),
-    removeDay: (date) => request('DELETE', `/commute/days/${date}`),
-  },
-  transactions: (from, to) => request('GET', `/transactions?from=${from}&to=${to}`),
-  countTransactions: async (from, to) => (await request('GET', `/transactions/count?from=${from}&to=${to}`)).count,
-  add: (input) => request('POST', '/transactions', input),
-  /** まだ決めていなければ null。 */
-  budget: async (month) => (await request('GET', `/budgets/${month}`)).amount,
-  /** その月からの予算を決める。前の月の予算は変わらない。 */
-  saveBudget: (month, amount) => request('PUT', `/budgets/${month}`, { amount }),
-  /** before は変更する前の明細。日付を変えるときも、元の日付で探す。 */
-  update: (before, input) => request('PUT', path(before), input),
-  remove: (transaction) => request('DELETE', path(transaction)),
-  /** 条件は categoryId、paymentMethodId、q。空のものは送らない。 */
-  search: (from, to, conditions) => {
-    const used = Object.entries(conditions).filter(([, value]) => value);
-    return request('GET', `/transactions?${new URLSearchParams([['from', from], ['to', to], ...used])}`);
-  },
-  yearSummary: (year) => request('GET', `/summaries/years/${year}`),
-  monthSummary: (month) => request('GET', `/summaries/months/${month}`),
-  csv: (from, to) => download(`/export/transactions.csv?from=${from}&to=${to}`),
-  backup: () => download('/backup'),
-  lastBackup: async () => (await request('GET', '/backup/last')).savedOn,
-  restore: (backup) => request('POST', '/backup/restore', backup),
-};
+export const api = createApi(request, device);

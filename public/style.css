@@ -265,6 +265,10 @@ main {
 .gate .form { width: 100%; }
 .code { font-size: 1.5rem; font-weight: 800; text-align: center; letter-spacing: .06em; }
 .gate .code { text-transform: uppercase; }
+.words { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.words li { padding: 12px 8px; border-radius: 16px; background: var(--page); text-align: center; font-size: 1.25rem; font-weight: 800; }
+.words small { margin-right: 6px; color: var(--muted); font-size: .875rem; }
+.password { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; }
 .user { display: grid; gap: 12px; }
 
 /* 入力 */
@@ -275,7 +279,7 @@ main {
 .field > span:first-child, .field legend { display: block; margin-bottom: 6px; padding: 0; font-size: .875rem; font-weight: 800; }
 .field small { margin-left: 4px; font-weight: 500; color: var(--muted); }
 .field em { display: block; margin-top: 6px; font-style: normal; font-size: .875rem; color: var(--danger); }
-.field > input, .field select, .field textarea, .dates input, .amount-box {
+.field > input, .password input, .field select, .field textarea, .dates input, .amount-box {
   width: 100%; min-height: 50px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 16px;
   background: var(--surface); -webkit-appearance: none; appearance: none;
 }

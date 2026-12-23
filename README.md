@@ -40,14 +40,16 @@ Cloudflare の無料の範囲で動かす。家のPCはつけておかなくて�
 | 役割 | 使うもの |
 |---|---|
 | 画面 | Vue 3。組み立ては不要。`public` フォルダ |
-| API、ログイン、毎晩の処理 | Cloudflare Workers（JavaScript）。`server` フォルダ |
+| 記録の計算と暗号 | 使う人のスマホの中。`public/book` フォルダ |
+| ログイン、暗号にした記録をあずかる | Cloudflare Workers（JavaScript）。`server` フォルダ |
 | 保存 | Cloudflare D1（SQLite と同じ書き方のデータベース）。`migrations` フォルダ |
 | 毎晩22時に動かす時計 | Workers の Cron |
-| ログイン | 管理者が出す招待コード |
+| ログイン | IDとパスワード。始められるのは、管理者が招待した人だけ |
 | 通知 | プッシュ通知（Web Push）。これから作る |
 | 本番に送る | GitHub の main に送ると、Cloudflare が自動で入れ替える |
 
 - 画面：スマホ向けWebアプリ。ホーム画面に追加して使う
+- 記録：本人のスマホで暗号にしてからあずける。管理者にも読めない
 - 料金：お金は一切かけない
 - 引継ぎ：docs/kakeibo-handoff.md。続きを始めるときは、最初に読む
 - 設計：docs/kakeibo-design.md
@@ -108,7 +110,7 @@ npm run dev
 
 ブラウザで http://localhost:8787 を開く。止めるときは `Ctrl` と `C` を押す。
 
-- ログインなしで、練習用のユーザーで使える。これは自分のPCの中だけで、本番では使えない
+- 「招待コードを持っている人」を押して `renshuu-renshuu-renshuu` を入れ、IDとパスワードを決める。練習用のコードなので、本番では使えない
 - 練習用のデータは .wrangler フォルダに入る。コミットには入らない。フォルダを消すと最初からになる
 
 テストだけを動かすとき

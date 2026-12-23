@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler d1 migrations apply kakeibo --local && wrangler dev --var PRACTICE:yes",
+    "dev": "wrangler d1 migrations apply kakeibo --local && wrangler dev --var ADMIN_CODE:renshuu-renshuu-renshuu",
     "test": "node --test \"test/*.test.js\"",
     "deploy": "wrangler deploy && wrangler d1 migrations apply kakeibo --remote"
   },

@@ -1,6 +1,6 @@
 // いろいろな画面で使う部品
 import { addMonths, dayLabel, monthOf, yen } from './format.js';
-import { back, categoriesOf, categoryIcon, categoryName, load, paymentName, selectable, store, sum, wantedMonth } from './store.js';
+import { back, categoriesOf, categoryIcon, categoryName, load, paymentName, selectable, store, sum } from './store.js';
 
 const icons = {
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
@@ -45,7 +45,7 @@ const MonthNav = {
   },
   methods: {
     move(count) {
-      load(addMonths(wantedMonth(), count));
+      load(addMonths(store.month, count));
     },
     backToNow() {
       load(monthOf(store.today));
@@ -64,7 +64,7 @@ const TransactionList = {
   props: { rows: Array, full: Boolean },
   setup: () => ({ store, yen, categoryIcon, categoryName }),
   computed: {
-    /** サーバーが新しい順に返すので、順番はそのまま使う。 */
+    /** 新しい順に届くので、順番はそのまま使う。 */
     days() {
       const groups = new Map();
       for (const t of this.rows) {
@@ -118,6 +118,18 @@ const Field = {
       <small v-if="note" class="below">{{ note }}</small>
       <em v-if="error" role="alert">{{ error }}</em>
     </component>`,
+};
+
+/** パスワードの欄。スマホのパスワード保存が使えるように、name と autocomplete をつける。isNew は、新しく決めるとき。 */
+const PasswordInput = {
+  props: { modelValue: String, isNew: Boolean },
+  emits: ['update:modelValue'],
+  data: () => ({ shown: false }),
+  template: `
+    <span class="password"><input name="password" :type="shown ? 'text' : 'password'" :value="modelValue" maxlength="100"
+        :autocomplete="isNew ? 'new-password' : 'current-password'" :passwordrules="isNew ? 'minlength: 10;' : null"
+        autocapitalize="none" spellcheck="false" @input="$emit('update:modelValue', $event.target.value)">
+      <button type="button" class="text-button" @click="shown = !shown">{{ shown ? '隠す' : '見る' }}</button></span>`,
 };
 
 const MoneyInput = {
@@ -198,5 +210,5 @@ const LoadError = {
 };
 
 export const parts = {
-  Icon, PageHead, MonthNav, TransactionList, Segments, Field, MoneyInput, ChoiceFields, Sheet, ConfirmButton, LoadError,
+  Icon, PageHead, MonthNav, TransactionList, Segments, Field, PasswordInput, MoneyInput, ChoiceFields, Sheet, ConfirmButton, LoadError,
 };

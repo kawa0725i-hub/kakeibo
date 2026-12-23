@@ -10,14 +10,16 @@ import { Commute } from './screens/commute.js';
 import { FixedCosts } from './screens/fixed-costs.js';
 import { CategoryGraph, YearGraph } from './screens/graphs.js';
 import { Home } from './screens/home.js';
+import { Join } from './screens/join.js';
 import { Login } from './screens/login.js';
 import { Month } from './screens/month.js';
+import { NewPhrase, ShowPhrase } from './screens/phrase.js';
 import { Search } from './screens/search.js';
 import { Services } from './screens/services.js';
 import { Settings } from './screens/settings.js';
 import { AddSubscriptions, Subscriptions } from './screens/subscriptions.js';
 import { Users } from './screens/users.js';
-import { go, load, openScreen, store, toast } from './store.js';
+import { go, load, open, openScreen, store, toast } from './store.js';
 
 // アドレスの # の後ろが画面の名前。スマホの「戻る」でも前の画面に戻れる。tab は下のメニューで光らせるもの
 const screens = {
@@ -36,12 +38,13 @@ const screens = {
   categories: { view: Categories, tab: 'settings' },
   payments: { view: Payments, tab: 'settings' },
   backup: { view: Backup, tab: 'settings' },
+  phrase: { view: ShowPhrase, tab: 'settings' },
   users: { view: Users, tab: 'settings' },
 };
 
 const App = {
-  components: { EntryForm, Login },
-  setup: () => ({ store, go, load }),
+  components: { EntryForm, Join, Login, NewPhrase },
+  setup: () => ({ store, go, open }),
 
   computed: {
     screen() {
@@ -79,10 +82,12 @@ const App = {
   },
 
   template: `
-    <login v-if="store.status === 'login'"></login>
+    <join v-if="store.screen === 'invite'" :key="store.params.code"></join>
+    <login v-else-if="store.status === 'login'"></login>
+    <new-phrase v-else-if="store.status === 'new'"></new-phrase>
     <template v-else>
     <p v-if="store.status === 'error'" class="error" role="alert">{{ store.message }}
-      <button class="secondary small" @click="load()">もう一度読み込む</button></p>
+      <button class="secondary small" @click="open()">もう一度読み込む</button></p>
     <main v-if="store.categories.length && store.status !== 'loading'"><component :is="screen.view" :key="store.screen"/></main>
     <p v-else-if="store.status === 'loading'" class="notice">読み込んでいます…</p>
 
@@ -104,11 +109,11 @@ const App = {
 addEventListener('popstate', openScreen);
 // しばらく置いてから開き直したとき、日付や明細を新しくする
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') load();
+  if (document.visibilityState === 'visible') open();
 });
 
 const app = createApp(App);
 for (const [name, part] of Object.entries({ ...art, ...parts })) app.component(name, part);
 openScreen();
 app.mount('#app');
-load();
+open();

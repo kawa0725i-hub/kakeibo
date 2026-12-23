@@ -35,30 +35,19 @@ const SERVICES = {
   'Nintendo Switch Online': [monthly('個人 1か月', 400), yearly('個人 12か月', 3000)],
 };
 
-export function firstDataStatements(db, userId) {
+/** 設定の箱の、最初の中身。明細のほかは、全部ここに入る。 */
+export function firstSettings() {
   const id = () => crypto.randomUUID();
-  const categories = [['EXPENSE', EXPENSE], ['INCOME', INCOME]].flatMap(([type, all]) =>
-    all.map(([name, icon], i) => ({ id: id(), type, name, icon, order: i })));
-  const payments = PAYMENTS.map(([name, kind], i) => ({ id: id(), kind, name, order: i }));
-  const services = Object.entries(SERVICES).map(([name, plans], i) => ({ id: id(), name, plans, order: i }));
-  const plans = services.flatMap((service) =>
-    service.plans.map((plan, i) => ({ ...plan, service: service.id, order: i })));
-  return [
-    db.prepare(`
-      insert into categories (user_id, id, type, name, icon, sort_order)
-      select ?, value ->> 'id', value ->> 'type', value ->> 'name', value ->> 'icon', value ->> 'order'
-      from json_each(?)`).bind(userId, JSON.stringify(categories)),
-    db.prepare(`
-      insert into payment_methods (user_id, id, kind, name, sort_order)
-      select ?, value ->> 'id', value ->> 'kind', value ->> 'name', value ->> 'order' from json_each(?)`)
-      .bind(userId, JSON.stringify(payments)),
-    db.prepare(`
-      insert into services (user_id, id, name, sort_order)
-      select ?, value ->> 'id', value ->> 'name', value ->> 'order' from json_each(?)`)
-      .bind(userId, JSON.stringify(services)),
-    db.prepare(`
-      insert into service_plans (user_id, service_id, sort_order, name, price, cycle)
-      select ?, value ->> 'service', value ->> 'order', value ->> 'name', value ->> 'price', value ->> 'cycle'
-      from json_each(?)`).bind(userId, JSON.stringify(plans)),
-  ];
+  const categories = (type, all) => all.map(([name, icon]) => ({ id: id(), type, name, icon, hidden: false }));
+  return {
+    categories: [...categories('EXPENSE', EXPENSE), ...categories('INCOME', INCOME)],
+    payments: PAYMENTS.map(([name, kind]) => ({ id: id(), kind, name, hidden: false })),
+    budgets: {}, // 月 → 金額。決めた月だけ
+    fixedCosts: [],
+    subscriptions: [],
+    services: Object.entries(SERVICES).map(([name, plans]) => ({ id: id(), name, plans })),
+    commute: null,
+    lastBackup: null,
+    phraseKept: false, // 合言葉をメモしたか
+  };
 }

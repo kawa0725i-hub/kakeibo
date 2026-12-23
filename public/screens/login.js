@@ -1,24 +1,44 @@
 import { api } from '../api.js';
 import { useForm } from '../composables.js';
-import { load } from '../store.js';
+import { findSaved, isFilled, saveAndOpen, stopAutoLogin } from '../passwords.js';
+import { go } from '../store.js';
 
 export const Login = {
-  setup: () => ({ form: useForm() }),
-  data: () => ({ code: '' }),
+  setup: () => ({ go, form: useForm() }),
+  data: () => ({ id: '', password: '', touched: false }),
+  async mounted() {
+    const saved = await findSaved();
+    if (!saved || this.touched) return;
+    Object.assign(this, { id: saved.id, password: saved.password });
+    await this.login();
+    if (this.form.errors.password) await stopAutoLogin(); // 古いパスワードで、何度も試さないようにする
+  },
   methods: {
-    async login() {
-      if (await this.form.run(() => api.login(this.code))) await load();
+    login() {
+      const { id, password } = this;
+      return this.form.run(async () => {
+        await api.login({ id, password });
+        await saveAndOpen(id, password);
+      });
+    },
+    /** 保存してあるものを選んだら、ボタンを押さなくてもログインする。欄にさわる前に入ったときは、何もしない。 */
+    changed({ currentTarget: form }) {
+      clearTimeout(this.timer);
+      this.timer = setTimeout(() => this.touched && isFilled(form) && this.login(), 300);
     },
   },
   template: `
     <main class="gate">
       <h1>家計簿</h1>
       <purse/>
-      <form class="form" @submit.prevent="login" novalidate>
-        <field label="招待コード" :error="form.errors.code ?? form.message"><input class="code" v-model="code" maxlength="100"
-          placeholder="ABCD-EFGH-JKLM" autocomplete="off" autocapitalize="characters" spellcheck="false"></field>
-        <button class="primary" :disabled="form.busy">はじめる</button>
+      <form class="form" method="post" @submit.prevent="login" @focusin="touched = true" @input="changed" novalidate>
+        <field label="ID" :error="form.errors.id"><input name="username" v-model="id" maxlength="50"
+          autocomplete="username" autocapitalize="none" spellcheck="false"></field>
+        <field label="パスワード" :error="form.errors.password"><password-input v-model="password"/></field>
+        <p v-if="form.message && !Object.keys(form.errors).length" class="form-message" role="alert">{{ form.message }}</p>
+        <button class="primary" :disabled="form.busy">{{ form.busy ? '開いています…' : 'ログイン' }}</button>
       </form>
-      <p class="muted center">コードは、このアプリを教えてくれた人からもらってください。記録は1人ずつ別々で、友達どうしでは見えません。</p>
+      <button class="text-button" @click="go('invite')">招待コードを持っている人</button>
+      <p class="muted center">はじめての人や、パスワードを忘れた人は、このアプリを教えてくれた人から招待コードをもらってください。</p>
     </main>`,
 };

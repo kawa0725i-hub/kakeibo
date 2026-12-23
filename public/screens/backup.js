@@ -1,9 +1,9 @@
 import { api } from '../api.js';
 import { useForm, useLoad } from '../composables.js';
 import { fullDate, lastDay, monthOf } from '../format.js';
-import { load, loadChoices, store, toast } from '../store.js';
+import { load, store, toast } from '../store.js';
 
-/** 受け取ったファイルを、スマホやPCに保存する。 */
+/** ファイルを、スマホやPCに保存する。 */
 function saveFile(blob, name) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
@@ -40,7 +40,7 @@ export const Backup = {
     },
     backup() {
       this.form.run(async () => {
-        saveFile(await api.backup(), `家計簿バックアップ_${store.today}.json`);
+        saveFile(new Blob([JSON.stringify(await api.backup())], { type: 'application/json' }), `家計簿バックアップ_${store.today}.json`);
         this.last.reload();
       });
     },
@@ -52,7 +52,7 @@ export const Backup = {
       if (!file) return;
       try {
         const content = JSON.parse(await file.text());
-        this.file = { content, savedOn: content.savedOn, count: content.tables.transactions.filter((t) => !t.deleted_at).length };
+        this.file = { content, savedOn: content.savedOn, count: content.transactions.filter((t) => !t.deletedAt).length };
       } catch {
         this.restoring.message = '家計簿のバックアップではないようです';
       }
@@ -60,7 +60,6 @@ export const Backup = {
     async restore() {
       const done = await this.restoring.run(async () => {
         await api.restore(this.file.content);
-        await loadChoices();
         await load();
       });
       if (!done) return;
@@ -85,7 +84,7 @@ export const Backup = {
       <div class="card pad form">
         <p>前回：<b>{{ last.data ? fullDate(last.data) : 'まだしていません' }}</b></p>
         <button class="primary" :disabled="form.busy" @click="backup">バックアップを保存する</button>
-        <p class="muted">カテゴリや予算も含めた、全部のデータです。スマホに保存しておくと、もしものときに元に戻せます。ファイルにはお金の記録が入っているので、人に送らないでください。</p>
+        <p class="muted">カテゴリや予算も含めた、全部のデータです。スマホに保存しておくと、もしものときに元に戻せます。このファイルは暗号になっていないので、人に送らないでください。</p>
       </div>
     </section>
     <section class="group"><h3>元に戻す</h3>

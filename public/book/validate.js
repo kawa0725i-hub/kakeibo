@@ -1,6 +1,6 @@
-// 送られてきた内容を確かめる。決まりは「値を受け取り、整えた値を返す。だめなら invalid を投げる」関数
+// 入力された内容を確かめる。決まりは「値を受け取り、整えた値を返す。だめなら invalid を投げる」関数
 import { isDate } from './dates.js';
-import { HttpError, invalid, unreadable } from './errors.js';
+import { AppError, invalid, unreadable } from './errors.js';
 
 const fail = (message) => {
   throw invalid({ '': message });
@@ -15,7 +15,7 @@ export function validate(rules, input) {
     try {
       result[name] = rule(input[name]);
     } catch (e) {
-      if (!(e instanceof HttpError) || !Object.keys(e.fields).length) throw e;
+      if (!(e instanceof AppError) || !Object.keys(e.fields).length) throw e;
       for (const [inner, message] of Object.entries(e.fields)) fields[name + inner] = message;
     }
   }
@@ -48,7 +48,7 @@ export const date = (message) => (value) => {
   return value;
 };
 
-/** ほかの表のID。 */
+/** ほかのもののID。 */
 export const id = (message) => (value) => (typeof value === 'string' && value ? value : fail(message));
 export const optionalId = (value) => (typeof value === 'string' && value ? value : null);
 
