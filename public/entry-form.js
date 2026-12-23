@@ -1,11 +1,13 @@
 import { api } from './api.js';
 import { dayLabel, parseAmount, today, yen } from './format.js';
+import { ReceiptView } from './receipt-view.js';
 import { categoriesOf, selectable, store, toast } from './store.js';
 
 const CHECKED = ['amount', 'date', 'shop', 'paymentMethodId']; // 読み取ったとき、合っているかを確かめてもらうもの
 
 /** 明細の登録と編集。transaction を渡すと編集、null なら新しく登録する。draft は、レシートを読み取った内容。 */
 export const EntryForm = {
+  components: { ReceiptView },
   props: ['transaction', 'draft', 'defaultDate'],
   emits: ['saved', 'deleted', 'close'],
 
@@ -24,7 +26,6 @@ export const EntryForm = {
       notes: draft ? Object.fromEntries(CHECKED.map((name) => [name, doubt(name)])) : {},
       twins: [], // 同じ支払いかもしれない、もう記録してある明細
       same: '', // それと同じなら skip、別なら add
-      big: false, // 読み取った画像を大きく出しているか
       errors: {},
       message: '',
       busy: false,
@@ -158,8 +159,7 @@ export const EntryForm = {
         <div class="sheet-body">
           <template v-if="draft">
             <p class="muted center">違うところを直してください。画像は保存されません。</p>
-            <button type="button" class="receipt" :class="{ big }" :aria-label="big ? 'レシートを小さくする' : 'レシートを大きくする'" @click="big = !big">
-              <img :src="draft.photo" alt=""><small>{{ big ? '押すと小さくなります' : '押すと大きくなります' }}</small></button>
+            <receipt-view :src="draft.photo" :wide="draft.wide"/>
             <section v-if="twins.length" ref="twins" class="alert"><icon name="warn"/><div><b>同じ支払いかもしれません</b>
               <p>{{ Number(twins[0].date.slice(5, 7)) }}月{{ dayLabel(twins[0].date) }}の{{ twins[0].shop || '明細' }} {{ yen(twins[0].amount) }}が、もう記録されています。</p>
               <div class="chips"><label class="chip"><input type="radio" value="skip" v-model="same"><span>同じなので入れない</span></label>

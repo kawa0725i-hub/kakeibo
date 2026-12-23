@@ -1,6 +1,7 @@
 import { deepEqual, equal, ok } from 'node:assert/strict';
 import { test } from 'node:test';
 import { findPaper, readable } from '../public/receipt/paper.js';
+import { linesOf } from '../public/receipt/pdf-lines.js';
 import { parseReceipt } from '../public/receipt/text.js';
 import { addExpense, category, newBook, payment, prepare } from './helper.js';
 
@@ -149,4 +150,58 @@ test('画面の写しは切り出さない。暗い画面は、白い紙に黒�
     const { data } = readable(image);
     ok(data.filter((v) => v > 235).length > data.length * 0.8);
   }
+});
+
+/** PDFの文字のかけら。[左, 上, 文字, 字の大きさ] の並びで、幅は、全角を字の大きさ、半角をその半分とする。 */
+const page = (...pieces) => pieces.map(([left, top, text, size = 10]) => ({
+  text, left, right: left + [...text].reduce((sum, x) => sum + (x > '\x7f' ? 1 : 0.5), 0) * size, top, bottom: top + size,
+}));
+const readPdf = (...pages) => parseReceipt({ lines: linesOf(pages), numbers: [], exact: true }, TODAY);
+
+test('PDFの文字を、場所を見て行にする', () => {
+  const texts = (...pieces) => linesOf([page(...pieces)]).map((x) => x.text);
+  deepEqual(texts([200, 101, '¥500'], [10, 100, '合'], [20, 100, '計'], [10, 80, '小計'], [200, 80, '480円']), ['小計  480円', '合計  ¥500']);
+  deepEqual(texts([10, 100, '見本商店'], [200, 100, '注文日'], [250, 100, '2026/12/01']), ['見本商店', '注文日  2026/12/01']);
+  deepEqual(texts([10, 100, 'ご請求額'], [80, 95, '¥1,980', 20]), ['ご請求額  ¥1,980'], '大きい字と小さい字が並んでいても同じ行');
+  deepEqual(texts([10, 100, '合計'], [10.4, 100, '合計'], [200, 100, '¥500'], [200.4, 100, '¥500']), ['合計  ¥500'], '太く見せるために2回書いてある');
+  deepEqual(texts([10, 100, '合計        ¥1,250']), ['合計  ¥1,250'], '空白で間をあけてある');
+  deepEqual(texts([10, 100, '⽇⽤品店 ⻑⻘']), ['日用品店 長青'], 'iPhone のPDFに入る、部首の字');
+  deepEqual(linesOf([page([10, 700, 'A']), page([10, 20, 'B']), []]).map((x) => x.text), ['A', 'B']);
+});
+
+test('PDFの表は、見出しの下の値と組にする', () => {
+  deepEqual(readPdf(page(
+    [200, 20, '御 請 求 書', 20], [10, 60, '見本 花子 様'], [350, 60, '株式会社みほん通信'], [350, 75, '東京都見本区4-5-6'],
+    [10, 100, 'ご利用期間 2026年11月1日〜2026年11月30日'],
+    [10, 130, 'ご請求金額'], [150, 130, 'お支払期限'], [300, 130, 'ご請求日'], [10, 150, '¥7,238', 14], [150, 150, '2027年1月10日'], [300, 150, '2026年12月10日'],
+    [10, 200, '内訳'], [300, 200, '金額（税込）'], [10, 220, '基本使用料'], [330, 220, '6,908'], [10, 240, '通話料'], [340, 240, '330'], [10, 260, '合計'], [330, 260, '7,238'],
+  )), { amount: 7238, date: '2026-12-10', shop: '株式会社みほん通信', payment: null, items: '基本使用料 6,908円\n通話料 330円', doubts: [] });
+});
+
+test('ネットの店の領収書は、ポイントを引いた後の金額、注文日、店名を選ぶ', () => {
+  deepEqual(readPdf(page(
+    [10, 20, '領 収 書', 20], [350, 20, '発行日 2026年12月21日'], [10, 60, '見本 花子 様'], [10, 80, '但し 商品代として'],
+    [10, 100, '注文日'], [150, 100, 'ショップ名'], [300, 100, 'お支払い方法'], [10, 115, '2026/12/18'], [150, 115, 'みほん雑貨店'], [300, 115, 'クレジットカード'],
+    [10, 140, '商品名'], [250, 140, '単価'], [300, 140, '数量'], [380, 140, '合計'], [10, 155, '木のスプーン'], [250, 155, '490円'], [310, 155, '2'], [380, 155, '980円'],
+    [250, 180, '小計'], [380, 180, '980円'], [250, 195, '送料'], [380, 195, '500円'], [250, 210, '合計'], [380, 210, '1,480円'],
+    [250, 225, 'ポイント利用'], [380, 225, '-300円'], [250, 240, 'お支払い金額'], [380, 240, '1,180円'],
+  )), { amount: 1180, date: '2026-12-18', shop: 'みほん雑貨店', payment: { kind: 'CARD' }, items: '木のスプーン 980円', doubts: [] });
+  const seller = (...texts) => readPdf(page(...texts.map((text, i) => [10, 20 + i * 20, text]))).shop;
+  equal(seller('領収書', 'Amazon.co.jp 注文番号: 000-0000000', '株式会社見本 御中', 'ご請求額: ¥ 500'), 'Amazon');
+  equal(seller('領収書', '販売元：見本電器', '合計 500円'), '見本電器');
+  equal(seller('納品書', '見本運輸株式会社', '有限会社みほん', '合計 500円'), '有限会社みほん', '運送の会社は選ばない');
+  equal(seller('みほんベーカリー', '株式会社みほんフーズ', '合計 500円'), 'みほんベーカリー');
+});
+
+test('PDFでも、どれが合計かわからないときは、あやしいと伝える', () => {
+  const amountOf = (...texts) => {
+    const { amount, doubts } = readPdf(page(...texts.map((text, i) => [10, 20 + i * 20, text])));
+    return [amount, doubts.includes('amount')];
+  };
+  deepEqual(amountOf('合計 500円'), [500, false]);
+  deepEqual(amountOf('合計（税抜） 500円', '合計（税込） 550円'), [550, false]);
+  deepEqual(amountOf('前回ご請求額 900円', '今回ご請求額 550円'), [550, false]);
+  deepEqual(amountOf('合計 500円', '合計 700円')[1], true);
+  deepEqual(amountOf('お弁当 500円', 'お茶 120円')[1], true);
+  deepEqual(amountOf('見本 太郎 様', 'こんにちは'), [null, false]);
 });

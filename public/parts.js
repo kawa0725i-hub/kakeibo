@@ -6,6 +6,7 @@ const icons = {
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
   graph: 'M5 20v-7M12 20V5M19 20v-10',
   add: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
   search: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20',
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.8v4.4M9 14.8v4.4',
   left: 'M15 5l-7 7 7 7',

@@ -1,6 +1,6 @@
 // 画像の文字を読む。読み取りの部品は使うときだけ受け取り、全部この機械の中で動かす。画像は外に送らない
-import { AppError } from '../book/errors.js';
 import Tesseract from '../vendor/tesseract-7.0.0/tesseract.esm.min.js';
+import { getParts } from './parts.js';
 import { looksLikeDate, looksLikeTotal } from './text.js';
 
 const PLACE = new URL('../vendor/tesseract-7.0.0', import.meta.url).href;
@@ -49,18 +49,8 @@ export async function recognize(canvas) {
   }
 }
 
-/** Tesseract は、部品を受け取れないと止まったままになる。先に全部受け取って、ブラウザに覚えさせてから始める。 */
 async function start() {
-  try {
-    await Promise.all(FILES.map(async (name) => {
-      const response = await fetch(`${PLACE}/${name}`);
-      if (!response.ok) throw new Error(`${name} ${response.status}`);
-      await response.arrayBuffer();
-    }));
-  } catch (e) {
-    console.warn(e);
-    throw new AppError(0, '読み取りの準備ができませんでした。電波のよいところで、もう一度試してください');
-  }
+  await getParts(PLACE, FILES);
   return new Promise((done, stop) => {
     Tesseract.createWorker(['jpn', 'eng'], 1, {
       workerPath: `${PLACE}/${FILES[0]}`, workerBlobURL: false, corePath: `${PLACE}/${FILES[1]}`,
