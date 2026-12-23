@@ -18,8 +18,8 @@ const normalize = (value) => value.normalize('NFKC').toLowerCase().trim();
 
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
-/** 日付の古い順。同じ日の中は、登録した順。 */
-export const byDate = (a, b) => compare(a.date, b.date) || compare(a.createdAt, b.createdAt) || compare(a.id, b.id);
+/** 日付の古い順。同じ日の中は、登録した順。まとめて登録したものは、時刻の順。 */
+export const byDate = (a, b) => compare(a.date, b.date) || compare(a.createdAt, b.createdAt) || compare(a.time ?? '', b.time ?? '') || compare(a.id, b.id);
 
 /** 選んだカテゴリと支払い方法が、本当にあるか確かめる。paymentMethodId は、決めていないとき null。 */
 export function checkChoices({ settings }, type, { categoryId, paymentMethodId }) {

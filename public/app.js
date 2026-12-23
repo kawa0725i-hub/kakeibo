@@ -2,19 +2,23 @@ import { createApp } from './vendor/vue-3.5.48.js';
 import { AddMenu } from './add-menu.js';
 import { art } from './art.js';
 import { EntryForm } from './entry-form.js';
+import { isAndroid, isInstalled, isIphone } from './device-kind.js';
 import { lastDay, monthOf } from './format.js';
 import { parts } from './parts.js';
+import { pushState } from './push.js';
 import { Backup } from './screens/backup.js';
 import { Budget } from './screens/budget.js';
 import { Categories, Payments } from './screens/choices.js';
 import { Commute } from './screens/commute.js';
 import { FixedCosts } from './screens/fixed-costs.js';
 import { CategoryGraph, YearGraph } from './screens/graphs.js';
+import { Guide } from './screens/guide.js';
 import { Home } from './screens/home.js';
 import { Join } from './screens/join.js';
 import { Login } from './screens/login.js';
 import { Month } from './screens/month.js';
 import { Notice } from './screens/notice.js';
+import { Paypay } from './screens/paypay.js';
 import { NewPhrase, ShowPhrase } from './screens/phrase.js';
 import { Search } from './screens/search.js';
 import { Services } from './screens/services.js';
@@ -43,6 +47,8 @@ const screens = {
   notice: { view: Notice, tab: 'settings' },
   phrase: { view: ShowPhrase, tab: 'settings' },
   users: { view: Users, tab: 'settings' },
+  guide: { view: Guide, tab: 'settings' },
+  paypay: { view: Paypay, tab: 'home' },
 };
 
 const App = {
@@ -62,6 +68,14 @@ const App = {
   },
 
   watch: {
+    /** 初めての人に、ホーム画面への追加と、通知のしかたを、1回ずつ見せる。 */
+    async 'store.status'(status) {
+      if (status !== 'ready' || this.guided || !(isAndroid || isIphone)) return;
+      this.guided = true;
+      const name = !isInstalled() && !store.seen.includes('home') ? 'home'
+        : !store.seen.includes('notice') && await pushState(store.me) === 'off' ? 'notice' : null;
+      if (name && store.screen === 'home' && !store.adding && !store.form) go('guide', { name, then: name });
+    },
     // 入力の画面より上に出すため、出すたびに開き直す
     'store.toast'(text) {
       const box = this.$refs.toast;
@@ -111,6 +125,11 @@ const App = {
 };
 
 addEventListener('popstate', openScreen);
+// アプリを開いたまま通知を押したとき。入力の途中なら、そのままにする
+navigator.serviceWorker?.addEventListener('message', ({ data }) => {
+  if (data.open !== 'home' && Object.hasOwn(screens, data.open) && !store.form) go(data.open);
+});
+navigator.serviceWorker?.startMessages();
 // しばらく置いてから開き直したとき、日付や明細を新しくする
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') open();

@@ -6,14 +6,15 @@ const fail = (message) => {
   throw invalid({ '': message });
 };
 
-/** rules は「項目の名前 → 決まり」。決まりのない項目は捨てる。 */
+/** rules は「項目の名前 → 決まり」。決まりのない項目と、決まりが undefined を返した項目は捨てる。 */
 export function validate(rules, input) {
   if (input === null || typeof input !== 'object' || Array.isArray(input)) throw unreadable();
   const result = {};
   const fields = {};
   for (const [name, rule] of Object.entries(rules)) {
     try {
-      result[name] = rule(input[name]);
+      const value = rule(input[name]);
+      if (value !== undefined) result[name] = value;
     } catch (e) {
       if (!(e instanceof AppError) || !Object.keys(e.fields).length) throw e;
       for (const [inner, message] of Object.entries(e.fields)) fields[name + inner] = message;

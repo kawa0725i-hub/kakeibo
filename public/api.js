@@ -7,6 +7,7 @@ import { commute } from './book/commute.js';
 import { csvOf } from './book/csv.js';
 import { AppError } from './book/errors.js';
 import { makeNotice, noticeOf } from './book/notice.js';
+import { addPaypay, paypayNotice, planPaypay } from './book/paypay.js';
 import { findTwins, hintFor } from './book/receipts.js';
 import { fixedCosts, subscriptions } from './book/recurring.js';
 import { services } from './book/services.js';
@@ -92,6 +93,19 @@ export function createApi(request, keep) {
       add: change((book, input) => addTransaction(book, input, 'RECEIPT')),
     },
 
+    /** PayPayの取引履歴。ファイルは、book/paypay.js の readPaypay で読む。 */
+    paypay: {
+      plan: read(planPaypay),
+      add: change(addPaypay),
+      notice: read(paypayNotice.get),
+      saveNotice: change(paypayNotice.save),
+    },
+    /** 見た案内の名前。一度見たものは、もう自動では出さない。 */
+    guides: {
+      seen: () => book.read(({ settings }) => settings.seen ?? []),
+      see: (name) => book.change(({ settings }) => void (settings.seen = [...new Set([...settings.seen ?? [], name])])),
+    },
+
     /** 毎晩の通知。 */
     push: {
       key: () => request('GET', '/push'),
@@ -99,7 +113,7 @@ export function createApi(request, keep) {
       off: () => request('DELETE', '/push'),
       /** この機械に、seconds 秒後に送ってもらう。 */
       test: (seconds) => request('POST', '/push/test', { seconds }),
-      /** 今送るとしたら出る文 { title, lines }。 */
+      /** 今送るとしたら出るもの { title, lines, screen }。 */
       sample: read(noticeOf),
       /** 通知を出すときに呼ぶ。日が来た固定費なども記録する。 */
       make: change(makeNotice),

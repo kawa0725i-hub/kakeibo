@@ -49,6 +49,8 @@ export function firstSettings() {
     commute: null,
     lastBackup: null,
     phraseKept: false, // 合言葉をメモしたか
+    paypay: { notice: true, skipped: [] }, // 月末に取り込みを知らせるか、入れないと決めた取引
+    seen: [], // 見た案内
     announced: null, // 予算の80%と100%を知らせた日 { month, worry, over }
   };
 }

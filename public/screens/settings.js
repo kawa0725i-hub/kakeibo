@@ -43,6 +43,7 @@ export const Settings = {
           { screen: 'notice', name: '通知', note: store.me.push ? 'オン' : 'オフ', pic: 'bell', tone: 1 },
           { screen: 'phrase', name: '合言葉', pic: 'letter', tone: 4 },
           { screen: 'backup', name: '書き出しとバックアップ', pic: 'box', tone: 3 },
+          { screen: 'guide', name: '使い方の案内', pic: 'book', tone: 6 },
           ...(store.me.admin ? [{ screen: 'users', name: '使う人の管理', pic: 'heart', tone: 5 }] : []),
         ] },
       ];

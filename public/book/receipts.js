@@ -22,12 +22,13 @@ export function hintFor(book, { shop, payment }) {
 }
 
 /** 同じ支払いかもしれない明細。 */
-export function findTwins(book, { amount, date }) {
+export function findTwins(book, { amount, date, type = 'EXPENSE' }) {
   return transactionsIn(book, { from: addDays(date, -NEAR), to: addDays(date, NEAR) }).filter((t) =>
-    t.type === 'EXPENSE' && t.amount === amount && (t.date === date || ['FIXED_COST', 'SUBSCRIPTION'].includes(t.source)));
+    t.type === type && t.amount === amount && (t.date === date || ['FIXED_COST', 'SUBSCRIPTION'].includes(t.source)));
 }
 
-const simple = (text) => text.normalize('NFKC').toLowerCase().replace(/\s/g, '');
+/** 全角と半角、大文字と小文字、空白の違いをなくす。 */
+export const simple = (text) => text.normalize('NFKC').toLowerCase().replace(/\s/g, '');
 
 /** 3文字に1文字までの違いは、読みまちがいと考える。 */
 function isSameShop(a, b) {

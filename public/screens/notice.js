@@ -1,16 +1,18 @@
 import { api } from '../api.js';
 import { useForm, useLoad } from '../composables.js';
 import { pushState, turnOff, turnOn } from '../push.js';
-import { store, toast } from '../store.js';
+import { go, store, toast } from '../store.js';
 
 const TEST_SECONDS = 10; // ためしに送るまでに、アプリを閉じる時間
 
 export const Notice = {
   setup: () => ({
+    go,
     form: useForm(),
     seconds: TEST_SECONDS,
     state: useLoad(() => store.me.push, () => pushState(store.me)),
     sample: useLoad(() => null, api.push.sample),
+    paypay: useLoad(() => null, api.paypay.notice),
   }),
   methods: {
     async change(work, message) {
@@ -22,6 +24,12 @@ export const Notice = {
     },
     off() {
       this.change(turnOff, '通知を止めました');
+    },
+    async paypayNotice() {
+      const on = !this.paypay.data;
+      if (await this.form.run(() => api.paypay.saveNotice(on))) toast(on ? '月末に知らせます' : 'PayPayのお知らせを止めました');
+      this.paypay.reload();
+      this.sample.reload();
     },
     test() {
       this.change(() => api.push.test(TEST_SECONDS), 'アプリを閉じて待ってね');
@@ -36,11 +44,8 @@ export const Notice = {
 
     <section v-if="state.data === 'add'" class="card pad form">
       <b>先に、ホーム画面に追加してね</b>
-      <ol class="steps">
-        <li>共有ボタン（四角から矢印が上に出た絵）を押す</li>
-        <li>「ホーム画面に追加」を押す</li>
-        <li>ホーム画面の「家計簿」から開いて、もう一度この画面に来る</li>
-      </ol>
+      <p>ホーム画面の「家計簿」から開くと、通知を受け取れます。</p>
+      <button class="secondary" @click="go('guide', { name: 'home' })">追加のしかたを見る</button>
       <p class="muted">前に追加してある人は、そのアイコンを消してから、もう一度追加してください。記録は消えませんが、ログインし直します。</p>
     </section>
     <p v-else-if="state.data === 'none'" class="notice">このブラウザでは、通知を使えません。</p>
@@ -55,5 +60,7 @@ export const Notice = {
       <button class="text-button" :disabled="form.busy" @click="off">通知を止める</button>
     </section>
     <p v-if="form.message" class="form-message" role="alert">{{ form.message }}</p>
+    <button v-if="paypay.data !== null" class="card switch-row" role="switch" :aria-checked="paypay.data" :disabled="form.busy" @click="paypayNotice">
+      <span><b>PayPayの取り込みのお知らせ</b><small>月の最後の日の通知に入ります。PayPayを使わない人は止めてください</small></span><i></i></button>
     <p class="muted center">金額は、スマホの中で計算して出します。電源が切れている間や、電波がないときは届きません。</p>`,
 };

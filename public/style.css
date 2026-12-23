@@ -329,6 +329,40 @@ main {
 .form-message { padding-bottom: 8px; text-align: center; color: var(--danger); }
 .delete-area { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 16px; }
 
+/* PayPayの取り込み */
+.imports li { display: grid; gap: 8px; padding: 14px 16px; }
+.imports .line b:first-child { min-width: 0; overflow-wrap: anywhere; }
+.imports .off > .line { opacity: .6; }
+.imports .todo { background: var(--note-soft); }
+.twin { display: flex; gap: 6px; font-size: .875rem; color: var(--note); font-weight: 800; }
+.twin .icon { width: 20px; height: 20px; }
+.inline { display: flex; align-items: center; gap: 10px; }
+.inline select { flex: 1; min-width: 0; min-height: 46px; padding: 6px 10px; border: 2px solid var(--line); border-radius: 14px; background: var(--page); }
+.inline .chip { flex: none; margin-left: auto; }
+p.note { color: var(--note); font-weight: 800; }
+summary { min-height: 44px; padding: 10px 4px; font-weight: 800; color: var(--accent); cursor: pointer; }
+details .muted { padding: 0 4px 8px; }
+.primary.file-button { cursor: pointer; }
+
+/* 使い方の案内 */
+.guide-step { display: grid; justify-items: center; gap: 8px; padding: 20px 20px 24px; text-align: center; }
+.guide-step h2 { display: grid; align-content: center; min-height: 3em; font-size: 1.1875rem; line-height: 1.5; text-wrap: balance; word-break: auto-phrase; }
+.guide-step p:last-child { min-height: 3.1em; text-wrap: balance; word-break: auto-phrase; }
+.art { width: 100%; max-width: 330px; }
+.art .body { fill: #20302b; stroke: var(--muted); }
+.art .screen, .art .paper { fill: #fff; }
+.art .desk { fill: var(--desk); }
+.art .soft { fill: #efe8d2; }
+.art .ink { fill: none; stroke: #b9b29b; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.art .thin { stroke-width: 2.5; }
+.art .hot { fill: #e04c2c; }
+.art .hot-line { fill: none; stroke: #e04c2c; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.art .hot-ink { fill: none; stroke: #fff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.art .hot-ink.big { stroke-width: 4; }
+.art text { fill: #fff; font-size: 9px; font-weight: 800; text-anchor: middle; }
+.art .plain { fill: #20302b; font-size: 8.5px; }
+.art .large { font-size: 15px; }
+
 /* レシートの読み取り */
 .menu-cards { display: grid; gap: 10px; }
 .menu-cards button, .menu-cards label {

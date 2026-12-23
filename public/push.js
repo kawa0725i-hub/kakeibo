@@ -1,10 +1,9 @@
 // この機械で、毎晩の通知を受け取るかどうか
 import { api } from './api.js';
 import { AppError } from './book/errors.js';
+import { isIphone } from './device-kind.js';
 
 const able = ['serviceWorker', 'PushManager', 'Notification'].every((name) => name in window || name in navigator);
-// iPad は、Mac と名乗る
-const isIphone = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 /** 今の、通知の送り先。なければ undefined か null。 */
 const findTarget = async () => (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription();

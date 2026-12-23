@@ -13,7 +13,7 @@ const VERSION = 2; // 1 は、サーバーで計算していたころの形
 
 /** ファイルの中身を返し、保存した日を覚えておく。 */
 export function makeBackup(book) {
-  const { lastBackup, phraseKept, announced, ...settings } = book.settings;
+  const { lastBackup, phraseKept, announced, seen, ...settings } = book.settings;
   book.settings.lastBackup = today();
   return {
     app: APP, version: VERSION, savedOn: today(), settings,
@@ -30,8 +30,8 @@ export function restore(book, backup) {
   const { settings, transactions } = check(backup);
   for (const month of [...book.months(), ...transactions.map((t) => monthOf(t.date))]) book.replace(month, []);
   for (const t of transactions) book.month(monthOf(t.date)).push(t);
-  const { lastBackup, phraseKept, announced = null } = book.settings;
-  book.replace('settings', { ...settings, lastBackup, phraseKept, announced });
+  const { lastBackup, phraseKept, announced = null, seen = [] } = book.settings;
+  book.replace('settings', { ...settings, lastBackup, phraseKept, announced, seen });
   recordDue(book);
 }
 
@@ -53,6 +53,10 @@ const budgets = (value) => {
   return Object.fromEntries(Object.entries(value).map(([key, amount]) => [month(key), money()(amount)]));
 };
 
+/** 前の版で保存したファイルには、ないもの。 */
+const optional = (rule) => (value) => (value == null ? undefined : rule(value));
+const texts = (values) => (Array.isArray(values) && values.every((x) => typeof x === 'string') ? values : fail());
+
 const settingsRules = {
   categories: all({ ...categoryRules, hidden: flag }),
   payments: all({ ...paymentRules, hidden: flag }),
@@ -61,11 +65,13 @@ const settingsRules = {
   subscriptions: all({ ...subscriptionRules, renewalDay: fixedCostRules.day }),
   services: all(serviceRules),
   commute: nullable(commuteRules),
+  paypay: optional((value) => validate({ notice: flag, skipped: texts }, value)),
 };
 
 const recordRules = {
   ...transactionRules, source: text(20, { required: '登録元がありません' }),
   createdAt: text(30, { required: '登録した日時がありません' }), deletedAt: optionalTime,
+  paypay: optional(text(200)), time: optional(text(5)),
 };
 
 /** 決まりにないものが混ざっていれば取り除き、整えた中身を返す。 */

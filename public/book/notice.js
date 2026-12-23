@@ -1,6 +1,7 @@
 // 毎晩の通知の文。金額が入るので、サーバーではなくスマホの中で作る
 import { yen } from '../format.js';
 import { addDays, addMonths, lastDay, monthOf, today } from './dates.js';
+import { paypayNotice } from './paypay.js';
 import { recordDue } from './recurring.js';
 import { budgetOf, monthSummary } from './totals.js';
 import { transactionsIn } from './transactions.js';
@@ -8,13 +9,14 @@ import { transactionsIn } from './transactions.js';
 const WORRY = 0.8;
 const TOP = 3; // 前の月よりふえたカテゴリを、いくつ出すか
 
-/** 今日送る通知 { title, lines }。 */
+/** 今日送る通知 { title, lines, screen }。screen は、押したときに開く画面。 */
 export function noticeOf(book) {
   const now = today();
   const month = monthOf(now);
   const rows = transactionsIn(book, { from: `${month}-01`, to: lastDay(month) });
   const { expense } = monthSummary(book, month);
   const recorded = rows.filter((t) => t.date === now && ['FIXED_COST', 'SUBSCRIPTION'].includes(t.source));
+  const isPaypayDay = now === lastDay(month) && paypayNotice.get(book);
   const tomorrow = book.settings.subscriptions.filter((s) => s.nextDate === addDays(now, 1));
   return {
     title: `今月の支出 ${yen(expense)}`,
@@ -23,7 +25,9 @@ export function noticeOf(book) {
       ...(now.endsWith('-01') ? lastMonthLines(book, addMonths(month, -1)) : []),
       ...tomorrow.map((s) => `・明日 ${s.name}更新 ${yen(s.price)}`),
       ...recorded.map((t) => `・今日 ${t.shop} ${yen(t.amount)}を記録しました`),
+      ...(isPaypayDay ? ['・今月も終わり。押して、PayPayを取り込もう'] : []),
     ],
+    screen: isPaypayDay ? 'paypay' : 'home',
   };
 }
 

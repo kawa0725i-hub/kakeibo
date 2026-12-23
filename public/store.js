@@ -16,6 +16,7 @@ export const store = reactive({
   categories: [],
   payments: [],
   commute: null, // 会社までの交通費。使わない人は null
+  seen: [], // 見た案内
   status: 'loading', // loading / ready / error / login（ログインの前） / new（合言葉を見せる）
   message: '',
   adding: false, // 登録のしかたを選んでいるとき
@@ -54,12 +55,13 @@ const askLogin = () => Object.assign(store, { me: null, status: 'login', form: n
 
 /** 月の明細と予算などを、受け取ってある記録から出す。そろってから切り替えるので、前の月の数字が混ざらない。 */
 export async function load(month = store.month) {
-  const [rows, budget] = await Promise.all([
+  const [rows, budget, seen] = await Promise.all([
     api.transactions(`${month}-01`, lastDay(month)),
     api.budget(month),
+    api.guides.seen(),
     loadChoices(),
   ]);
-  Object.assign(store, { month, rows, budget, today: today(), hour: new Date().getHours(), status: 'ready' });
+  Object.assign(store, { month, rows, budget, seen, today: today(), hour: new Date().getHours(), status: 'ready' });
 }
 
 export const sum = (rows, type) =>
@@ -77,9 +79,11 @@ export function openScreen() {
 
 const depth = () => history.state?.depth ?? 0;
 
-export function go(screen, params) {
+/** instead なら、今の画面を戻り先に残さない。 */
+export function go(screen, params, instead) {
   const hash = '#' + screen + (params ? '?' + new URLSearchParams(params) : '');
-  if (hash !== location.hash) history.pushState({ depth: depth() + 1 }, '', hash);
+  if (instead) history.replaceState({ depth: depth() }, '', hash);
+  else if (hash !== location.hash) history.pushState({ depth: depth() + 1 }, '', hash);
   openScreen();
   scrollTo(0, 0);
 }
