@@ -1,6 +1,6 @@
 # 家計簿 AWSに移すときの設計案
 
-状態：**将来用の案**。今は家のPCで動かすので、まだ使わない。今の設計は docs/kakeibo-design.md。
+状態：**昔の案。使わない**。家のPC（Java）から AWS に移す場合のもの。今は Cloudflare で動かす。今の設計は docs/kakeibo-design.md。
 
 家のPCから移すときに変えるところ
 

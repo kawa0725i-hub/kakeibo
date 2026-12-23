@@ -1,0 +1,115 @@
+import { createApp } from './vendor/vue-3.5.48.js';
+import { art } from './art.js';
+import { EntryForm } from './entry-form.js';
+import { lastDay, monthOf } from './format.js';
+import { parts } from './parts.js';
+import { Backup } from './screens/backup.js';
+import { Budget } from './screens/budget.js';
+import { Categories, Payments } from './screens/choices.js';
+import { Commute } from './screens/commute.js';
+import { FixedCosts } from './screens/fixed-costs.js';
+import { CategoryGraph, YearGraph } from './screens/graphs.js';
+import { Home } from './screens/home.js';
+import { Login, Waiting } from './screens/login.js';
+import { Month } from './screens/month.js';
+import { Search } from './screens/search.js';
+import { Services } from './screens/services.js';
+import { Settings } from './screens/settings.js';
+import { AddSubscriptions, Subscriptions } from './screens/subscriptions.js';
+import { Users } from './screens/users.js';
+import { go, load, openScreen, store, toast } from './store.js';
+
+// アドレスの # の後ろが画面の名前。スマホの「戻る」でも前の画面に戻れる。tab は下のメニューで光らせるもの
+const screens = {
+  home: { view: Home, tab: 'home' },
+  month: { view: Month, tab: 'home' },
+  graph: { view: YearGraph, tab: 'graph' },
+  'category-graph': { view: CategoryGraph, tab: 'graph' },
+  search: { view: Search, tab: 'search' },
+  settings: { view: Settings, tab: 'settings' },
+  budget: { view: Budget, tab: 'settings' },
+  'fixed-costs': { view: FixedCosts, tab: 'settings' },
+  commute: { view: Commute, tab: 'settings' },
+  subscriptions: { view: Subscriptions, tab: 'settings' },
+  'subscriptions-add': { view: AddSubscriptions, tab: 'settings' },
+  services: { view: Services, tab: 'settings' },
+  categories: { view: Categories, tab: 'settings' },
+  payments: { view: Payments, tab: 'settings' },
+  backup: { view: Backup, tab: 'settings' },
+  users: { view: Users, tab: 'settings' },
+};
+
+const App = {
+  components: { EntryForm, Login, Waiting },
+  setup: () => ({ store, go, load }),
+
+  computed: {
+    screen() {
+      return Object.hasOwn(screens, store.screen) ? screens[store.screen] : screens.home;
+    },
+    /** ほかの月を見ているときに新しく登録するなら、その月の中で今日に近い日を入れておく。 */
+    defaultDate() {
+      const now = monthOf(store.today);
+      if (store.month === now) return store.today;
+      return store.month < now ? lastDay(store.month) : `${store.month}-01`;
+    },
+  },
+
+  watch: {
+    // 入力の画面より上に出すため、出すたびに開き直す
+    'store.toast'(text) {
+      const box = this.$refs.toast;
+      if (box.matches(':popover-open')) box.hidePopover();
+      if (text) box.showPopover();
+    },
+  },
+
+  methods: {
+    async saved(transaction) {
+      store.form = null;
+      toast('保存しました');
+      // 検索から直したときは、見ていた月のままにする
+      await load(store.screen === 'search' ? store.month : monthOf(transaction.date));
+    },
+    async deleted() {
+      store.form = null;
+      toast('削除しました');
+      await load();
+    },
+  },
+
+  template: `
+    <login v-if="store.status === 'login'"></login>
+    <waiting v-else-if="store.status === 'waiting'"></waiting>
+    <template v-else>
+    <p v-if="store.status === 'error'" class="error" role="alert">{{ store.message }}
+      <button class="secondary small" @click="load()">もう一度読み込む</button></p>
+    <main v-if="store.categories.length && store.status !== 'loading'"><component :is="screen.view" :key="store.screen"/></main>
+    <p v-else-if="store.status === 'loading'" class="notice">読み込んでいます…</p>
+
+    <nav class="tabs" aria-label="メニュー">
+      <button :aria-current="screen.tab === 'home' ? 'page' : null" @click="go('home')"><span><icon name="home"/></span>ホーム</button>
+      <button :aria-current="screen.tab === 'graph' ? 'page' : null" @click="go('graph')"><span><icon name="graph"/></span>グラフ</button>
+      <button class="plus" :disabled="!store.categories.length" @click="store.form = { transaction: null }"><span><icon name="add"/></span>登録</button>
+      <button :aria-current="screen.tab === 'search' ? 'page' : null" @click="go('search')"><span><icon name="search"/></span>検索</button>
+      <button :aria-current="screen.tab === 'settings' ? 'page' : null" @click="go('settings')"><span><icon name="settings"/></span>設定</button>
+    </nav>
+
+    <entry-form v-if="store.form" :transaction="store.form.transaction" :default-date="defaultDate"
+      @saved="saved" @deleted="deleted" @close="store.form = null"></entry-form>
+    </template>
+
+    <div ref="toast" class="toast" role="status" popover="manual"><span v-if="store.toast">{{ store.toast }}</span></div>`,
+};
+
+addEventListener('popstate', openScreen);
+// しばらく置いてから開き直したとき、日付や明細を新しくする
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') load();
+});
+
+const app = createApp(App);
+for (const [name, part] of Object.entries({ ...art, ...parts })) app.component(name, part);
+openScreen();
+app.mount('#app');
+load();

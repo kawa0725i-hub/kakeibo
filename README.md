@@ -35,25 +35,24 @@
 
 ## 構成
 
-今は家のつけっぱなしPCで動かす。後でAWSに移せるように作る。
+Cloudflare の無料の範囲で動かす。家のPCはつけておかなくてよい。
 
-| 役割 | 今（家のPC） | 将来（AWS） |
-|---|---|---|
-| 画面とAPI | Spring Boot | Lambda |
-| 保存 | SQLite | DynamoDB |
-| 毎晩の定期実行 | Spring の定期実行 | EventBridge Scheduler + Lambda |
-| ログイン | Discord のアカウント | 同じ |
-| 外からのつなぎ方 | Tailscale Funnel | Lambda の関数URL |
-| 通知 | プッシュ通知（Web Push） | 同じ |
-| デプロイ | 自分のPCで組み立てて動かす | GitHub Actions + AWS CloudFormation |
+| 役割 | 使うもの |
+|---|---|
+| 画面 | Vue 3。組み立ては不要。`public` フォルダ |
+| API、ログイン、毎晩の処理 | Cloudflare Workers（JavaScript）。`server` フォルダ |
+| 保存 | Cloudflare D1（SQLite と同じ書き方のデータベース）。`migrations` フォルダ |
+| 毎晩22時に動かす時計 | Workers の Cron |
+| ログイン | Discord のアカウント |
+| 通知 | プッシュ通知（Web Push）。これから作る |
+| 本番に送る | GitHub の main に送ると、Cloudflare が自動で入れ替える |
 
 - 画面：スマホ向けWebアプリ。ホーム画面に追加して使う
-- 料金：お金は一切かけない。AWSに移すときも、ずっと使える無料枠の中だけで動かす
-- 言語：Java 21、Amazon Corretto
-- フレームワーク：Spring Boot
-- ビルド：Maven
+- 料金：お金は一切かけない
 - 引継ぎ：docs/kakeibo-handoff.md。続きを始めるときは、最初に読む
-- 設計：docs/kakeibo-design.md。AWSに移すときの設計は docs/kakeibo-design-aws.md
+- 設計：docs/kakeibo-design.md
+- 本番の準備：docs/kakeibo-cloudflare.md
+- 前は Java（Spring Boot）で作っていた。2026-12-22 に Cloudflare に移した。Java のプログラムは、git の履歴（`303024a`）に残っている。docs/kakeibo-design-aws.md は、AWS に移す場合の昔の案
 
 ## 作る順番
 
@@ -63,8 +62,8 @@
 
 ## 秘密情報
 
-- APIキーやWeb Pushの秘密鍵はコミットしない
-- .env と .aws-sam/ は .gitignore で除外している
+- Discord の Client Secret や Web Push の秘密鍵は、Cloudflare の画面だけに入れる。コミットもチャットもしない
+- .env と .dev.vars は .gitignore で除外している
 
 ## 開発環境
 
@@ -87,47 +86,35 @@ gh auth login
 gh repo clone kawa0725i-hub/kakeibo
 ```
 
-3. 管理者のPowerShellで setup.ps1 を実行する。JDK、Maven、AWS CLI、SAM CLI が入る
-
-```
-cd C:\Users\ユーザー名\kakeibo
-powershell -ExecutionPolicy Bypass -File .\setup.ps1
-```
-
-4. 普通のPowerShellを開き直して確認する
-
-```
-java -version
-mvn -v
-aws --version
-sam --version
-```
-
-5. Gitの初期設定とAWSへのログイン
+3. Gitの初期設定
 
 ```
 git config --global user.name "名前"
 git config --global user.email "メールアドレス"
 git config --global init.defaultBranch main
-aws login
 ```
 
-### アプリを動かす
+- 本番は GitHub に送るだけで動くので、PCにほかのものを入れなくてよい
+- setup.ps1 と school フォルダは、Java と AWS の道具を入れるためのもの。今のアプリでは使わない
+
+### 自分のPCでアプリを動かす
+
+PCで動かして試したいときだけ、Node.js 22 以上がいる。
 
 ```
-mvn spring-boot:run
+npm install
+npm run dev
 ```
 
-ブラウザで http://localhost:8080 を開く。止めるときは `Ctrl` と `C` を押す。
+ブラウザで http://localhost:8787 を開く。止めるときは `Ctrl` と `C` を押す。
 
-- 今はログインがないので、動かしているPCからしか開けない
-- 練習用のデータは practice-data フォルダに入る。コミットには入らない。フォルダを消すと最初からになる
-- 毎晩22時に、データのコピーを backup フォルダに作る。30日分残す。練習用は practice-data\backup、本番は `C:\Users\ユーザー名\kakeibo-backup`
+- ログインなしで、練習用のユーザーで使える。これは自分のPCの中だけで、本番では使えない
+- 練習用のデータは .wrangler フォルダに入る。コミットには入らない。フォルダを消すと最初からになる
 
 テストだけを動かすとき
 
 ```
-mvn test
+npm test
 ```
 
 ### 普段の作業
@@ -151,5 +138,5 @@ git push
 
 - 使う天気API
 - ゴミ出し・降雪の通知もプッシュ通知にするか
-- 学校のPCで管理者権限が使えるか。使えないと setup.ps1 が動かない
+- setup.ps1、school フォルダ、docs/kakeibo-design-aws.md を消すか
 - システム名とリポジトリ名。今は kakeibo

@@ -1,0 +1,13 @@
+{
+  "name": "kakeibo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply kakeibo --local && wrangler dev --var PRACTICE:yes",
+    "test": "node --test \"test/*.test.js\"",
+    "deploy": "wrangler deploy && wrangler d1 migrations apply kakeibo --remote"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.2"
+  }
+}
