@@ -136,7 +136,7 @@ flowchart LR
 
 ## 開発する人へ
 
-Windows 11 と PowerShell 5.1 で、家と学校の2台で作業する。
+Windows 11 と PowerShell 5.1 で、家と別のPCの2台で作業する。
 
 <details>
 <summary><b>新しいPCでの準備</b></summary>
